@@ -641,6 +641,29 @@ def test_llm_answer_uses_short_budget(monkeypatch):
     assert seen.get("timeout") == 3.0
 
 
+def test_llm_answer_cache_reuses_result(monkeypatch):
+    monkeypatch.setenv("ALBION_CHAT_LLM_ENABLED", "true")
+    monkeypatch.setenv("ALBION_CHAT_LLM_ANSWER_CACHE_TTL_SEC", "300")
+    llm._ANSWER_CACHE.clear()
+    calls = []
+
+    def fake_complete(*args, **kwargs):
+        calls.append(1)
+        return "Короткий ответ по фактам."
+
+    monkeypatch.setattr(llm, "_complete", fake_complete)
+    monkeypatch.setattr(llm, "_acquire", lambda stage="extract": True)
+    monkeypatch.setattr(llm._semaphores["answer"], "release", lambda: None)
+
+    query = SearchQuery(city="Ростов-на-Дону")
+    items = [{"id": 1, "type": "Щит", "city": "Ростов-на-Дону", "address": "A", "price": 100, "status": "FREE"}]
+    a1 = llm.answer("щиты в ростове", query, items, total=1)
+    a2 = llm.answer("щиты в ростове", query, items, total=1)
+
+    assert a1 == a2
+    assert len(calls) == 1
+
+
 def test_chat_returns_friendly_fallback_for_unrecognized_request(monkeypatch):
     class FakeBridge:
         def default_year(self):

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -425,6 +427,86 @@ def _busy_months(item: dict[str, Any]) -> list[str]:
     return _months_with_status(item, {"SOLD", "RESERVED", "PENDING"})
 
 
+_ANSWER_CACHE: dict[str, tuple[float, str]] = {}
+_ANSWER_CACHE_LOCK = threading.Lock()
+
+
+def _answer_cache_ttl() -> int:
+    try:
+        return max(0, int(os.getenv("ALBION_CHAT_LLM_ANSWER_CACHE_TTL_SEC", "300")))
+    except ValueError:
+        return 300
+
+
+def _answer_cache_max() -> int:
+    try:
+        return max(0, int(os.getenv("ALBION_CHAT_LLM_ANSWER_CACHE_MAX", "256")))
+    except ValueError:
+        return 256
+
+
+def _answer_cache_key(
+    question: str,
+    query: Any,
+    items: list[dict[str, Any]],
+    total: int,
+    config: ProviderConfig,
+) -> str:
+    facts = [
+        {
+            "id": item.get("id"),
+            "address": item.get("address"),
+            "side": item.get("side"),
+            "price": item.get("price"),
+            "status": item.get("status"),
+            "fm": _free_months(item),
+            "bm": _busy_months(item),
+        }
+        for item in items[:8]
+    ]
+    payload = {
+        "q": " ".join(str(question).lower().split()),
+        "query": _query_facts(query),
+        "total": total,
+        "facts": facts,
+        "model": config.model,
+        "provider": config.provider,
+        "base_url": config.base_url,
+    }
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _answer_cache_get(key: str) -> str | None:
+    ttl = _answer_cache_ttl()
+    if ttl <= 0:
+        return None
+    now = time.time()
+    with _ANSWER_CACHE_LOCK:
+        entry = _ANSWER_CACHE.get(key)
+        if not entry:
+            return None
+        ts, value = entry
+        if now - ts > ttl:
+            _ANSWER_CACHE.pop(key, None)
+            return None
+        return value
+
+
+def _answer_cache_set(key: str, value: str) -> None:
+    ttl = _answer_cache_ttl()
+    max_size = _answer_cache_max()
+    if ttl <= 0 or max_size <= 0:
+        return
+    now = time.time()
+    with _ANSWER_CACHE_LOCK:
+        if len(_ANSWER_CACHE) >= max_size:
+            # drop oldest
+            oldest = min(_ANSWER_CACHE.items(), key=lambda kv: kv[1][0])[0]
+            _ANSWER_CACHE.pop(oldest, None)
+        _ANSWER_CACHE[key] = (now, value)
+
+
 def answer(
     question: str,
     query: Any,
@@ -472,6 +554,11 @@ def answer(
         else (f"Цена в выдаче: {prices[0]}" if prices else "Цены не указаны")
     )
 
+    cache_key = _answer_cache_key(question, query, items, total_found, config)
+    cached = _answer_cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     system = (
         "Ты — помощник рекламной сети «Альбион». Ответь по-русски живо и "
         "кратко: 2–4 предложения. Используй ТОЛЬКО факты из блока ДАННЫЕ. "
@@ -515,7 +602,9 @@ def answer(
             return None
 
         # The exact count is computed deterministically, not by the model.
-        return f"Найдено {total_found} {_variants_word(total_found)}. {text}"
+        result = f"Найдено {total_found} {_variants_word(total_found)}. {text}"
+        _answer_cache_set(cache_key, result)
+        return result
     except (OSError, HTTPError, URLError, ValueError,
             json.JSONDecodeError):
         return None
