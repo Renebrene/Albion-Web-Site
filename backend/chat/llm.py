@@ -250,8 +250,10 @@ def _complete(
     json_mode: bool = False,
     temperature: float = 0.0,
     num_predict: int = 300,
+    timeout: float | None = None,
 ) -> str:
     config = _stage_config(stage)
+    request_timeout = config.timeout if timeout is None else timeout
 
     if config.provider == "ollama":
         payload: dict[str, Any] = {
@@ -273,7 +275,7 @@ def _complete(
         raw = _json_request(
             f"{config.base_url}/api/chat",
             payload,
-            timeout=config.timeout,
+            timeout=request_timeout,
         )
     elif config.provider in {"openai", "openai_compatible"}:
         if not config.base_url:
@@ -292,7 +294,7 @@ def _complete(
                 "messages": messages,
             },
             headers=headers,
-            timeout=config.timeout,
+            timeout=request_timeout,
         )
     else:
         raise ValueError(f"Неизвестный LLM provider: {config.provider}")
@@ -429,6 +431,7 @@ def answer(
     items: list[dict[str, Any]],
     *,
     total: int | None = None,
+    timeout: float | None = None,
 ) -> str | None:
     """Write a short Russian answer grounded ONLY in the search results.
 
@@ -504,6 +507,7 @@ def answer(
             json_mode=False,
             temperature=0.4,
             num_predict=220,
+            timeout=timeout,
         )
         text = " ".join(str(text or "").split())
 

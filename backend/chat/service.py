@@ -868,12 +868,17 @@ class ChatService:
             elif items and len(items) <= llm_answer_max_items:
                 # Обычный чат: опциональная «живая» фразировка по найденным.
                 # Для больших выдач пропускаем LLM — latency слишком высока,
-                # а детерминированный ответ понятнее.
+                # а детерминированный ответ понятнее. На хвостах latency тоже
+                # быстро падаем в rules.
+                llm_answer_budget = float(
+                    os.getenv("ALBION_CHAT_LLM_ANSWER_BUDGET_SEC", "10")
+                )
                 generated = llm.answer(
                     payload.message,
                     query,
                     items,
                     total=total_count,
+                    timeout=llm_answer_budget,
                 )
                 if generated:
                     answer = generated

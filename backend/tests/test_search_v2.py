@@ -618,6 +618,29 @@ def test_chat_results_are_capped_for_display(monkeypatch):
     assert response.actions.map["item_ids"] == list(range(1, 61))
 
 
+def test_llm_answer_uses_short_budget(monkeypatch):
+    class FakeBridge:
+        def default_year(self):
+            return 2026
+
+        def search_rich(self, query):
+            return [{"id": 1, "type": "Щит", "city": "Ростов-на-Дону", "address": "A", "price": 100}]
+
+    seen = {}
+
+    def fake_answer(*args, **kwargs):
+        seen.update(kwargs)
+        return "ok"
+
+    monkeypatch.setenv("ALBION_CHAT_LLM_ANSWER_BUDGET_SEC", "3")
+    monkeypatch.setattr(llm, "answer", fake_answer)
+
+    service = ChatService(bridge=FakeBridge(), store=ChatStore())
+    service.message(ChatMessageRequest(message="щиты в ростове"))
+
+    assert seen.get("timeout") == 3.0
+
+
 def test_chat_returns_friendly_fallback_for_unrecognized_request(monkeypatch):
     class FakeBridge:
         def default_year(self):
