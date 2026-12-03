@@ -78,7 +78,7 @@ bridge**, а не отдельная поисковая система: осно
 - По умолчанию **выключена** (`ALBION_CHAT_LLM_ENABLED`); провайдеры: `ollama`
   (default) и `openai`/`openai_compatible`. HTTP — только stdlib `urllib`.
 - Env: `ALBION_CHAT_LLM_PROVIDER`, `ALBION_CHAT_LLM_BASE_URL`, `ALBION_CHAT_LLM_MODEL`
-  (default `qwen3:14b`), `ALBION_CHAT_LLM_API_KEY`, `ALBION_CHAT_LLM_TIMEOUT`
+  (default `yandexgpt5-lite:8b`), `ALBION_CHAT_LLM_API_KEY`, `ALBION_CHAT_LLM_TIMEOUT`
   (default 10 с), `ALBION_CHAT_LLM_ANSWER_TIMEOUT` (20 с),
   `ALBION_CHAT_LLM_MAX_CONCURRENCY` (1), `ALBION_CHAT_LLM_QUEUE_TIMEOUT` (5 с),
   `ALBION_CHAT_LLM_KEEP_ALIVE` (`10m` — держать модель после последнего запроса и
@@ -91,7 +91,7 @@ bridge**, а не отдельная поисковая система: осно
 - Ответ LLM валидируется: только объект JSON, значения — по белому списку ключей
   (LLM не может задать SQL/URL/идентификаторы). Ошибка/timeout → возврат пустого
   результата; сервис либо использует правила, либо отдаёт `400`. **500 не отдаётся.**
-- Для локального запуска на RTX 3060 12 ГБ проверены `qwen3:14b`
+- Для локального запуска на RTX 3060 12 ГБ проверены `yandexgpt5-lite:8b`
   (извлечение ≈2.5 с, ответ ≈3–4 с) и `qwen3:8b` (ответ ≈2 с, но JSON-извлечение
   ненадёжно). `qwen3:1.7b` быстрее, но хуже понимает русские формулировки.
 - **Гибрид:** извлечение можно оставить локальным, а ответы отдать облаку.
@@ -100,7 +100,7 @@ bridge**, а не отдельная поисковая система: осно
 
   ```env
   ALBION_CHAT_LLM_PROVIDER=ollama
-  ALBION_CHAT_LLM_MODEL=qwen3:14b
+  ALBION_CHAT_LLM_MODEL=yandexgpt5-lite:8b
 
   ALBION_CHAT_LLM_ANSWER_PROVIDER=openai_compatible
   ALBION_CHAT_LLM_ANSWER_BASE_URL=https://openrouter.ai/api/v1

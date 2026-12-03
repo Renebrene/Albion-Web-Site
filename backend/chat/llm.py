@@ -122,7 +122,7 @@ def _stage_config(stage: str = "extract") -> ProviderConfig:
     )
     base_url = (get("BASE_URL", default_base) or default_base).rstrip("/")
 
-    default_model = "qwen3:14b" if provider == "ollama" else ""
+    default_model = "yandexgpt5-lite:8b" if provider == "ollama" else ""
     model = get("MODEL", default_model) or default_model
     api_key = get("API_KEY", "")
 

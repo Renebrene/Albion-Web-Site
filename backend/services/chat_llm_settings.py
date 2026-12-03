@@ -40,8 +40,8 @@ def _default_local_profile() -> dict[str, Any]:
             .strip()
             .rstrip("/")
         ),
-        "model": os.getenv("ALBION_CHAT_LLM_MODEL", "qwen3:14b").strip()
-        or "qwen3:14b",
+        "model": os.getenv("ALBION_CHAT_LLM_MODEL", "yandexgpt5-lite:8b").strip()
+        or "yandexgpt5-lite:8b",
         "allow_model_override": True,
     }
 

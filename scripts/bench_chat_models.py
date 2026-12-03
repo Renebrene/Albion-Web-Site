@@ -30,7 +30,7 @@ from backend.services.chat_llm_settings import invalidate as invalidate_llm
 
 
 OLLAMA = os.getenv("ALBION_CHAT_LLM_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-MODELS = ["qwen3:14b", "qwen3:8b", "yandexgpt5-lite:8b"]
+MODELS = ["qwen3.5:9b", "gemma4:12b", "yandexgpt5-lite:8b"]
 EMBEDDING_MODELS = ["bge-m3:latest", "embeddinggemma:300m"]
 
 
