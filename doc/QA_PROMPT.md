@@ -10,8 +10,8 @@
 фиксируем, чинить только по отдельному разрешению.
 
 === КОНТЕКСТ ===
-Проект: /home/alexice/projects/albion_yandex_maps_presentation_demo (Copy)
-Symlink для сервисов: /home/alexice/albion
+Проект: /home/alexice/projects/Site
+Symlink для сервисов: /home/alexice/albion -> /home/alexice/projects/Site
 Фронт: http://localhost:9000 (Quasar SPA)
 Бэкенд API: http://localhost:8000 (uvicorn, 6 воркеров)
 Удалённый сайт: https://albion.cloudpub.ru — это туннель на локальный сервис;

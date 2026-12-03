@@ -7,9 +7,8 @@ Wants=network-online.target postgresql.service
 [Service]
 Type=simple
 
-# Каталог проекта содержит пробелы и скобки («... (Copy)»), а systemd их в
-# WorkingDirectory не переваривает — используем симлинк:
-#   ln -sfn "/home/alexice/projects/albion_yandex_maps_presentation_demo (Copy)" /home/alexice/albion
+# Рабочая папка — симлинк на актуальный каталог проекта:
+#   ln -sfn /home/alexice/projects/Site /home/alexice/albion
 WorkingDirectory=/home/alexice/albion
 
 # .env читается приложением из корня проекта; секреты в юните не храним.

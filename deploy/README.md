@@ -149,10 +149,8 @@ backend (`uvicorn`, :8000) и frontend (dev-сервер Quasar, :9000, прок
 Установка (пользовательские службы — root не нужен):
 
 ```bash
-# 1. Симлинк без пробелов и скобок: systemd не переваривает
-#    «albion_yandex_maps_presentation_demo (Copy)» в WorkingDirectory.
-ln -sfn "/home/alexice/projects/albion_yandex_maps_presentation_demo (Copy)" \
-        /home/alexice/albion
+# 1. Симлинк на рабочую папку (удобно для systemd и скриптов).
+ln -sfn /home/alexice/projects/Site /home/alexice/albion
 
 # 2. Юниты + запуск
 cp deploy/systemd/*.service ~/.config/systemd/user/
