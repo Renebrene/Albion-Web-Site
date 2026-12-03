@@ -26,8 +26,10 @@ def _period(query: Any) -> str:
     return ", ".join(names) + f" {query.year}"
 
 
-def format_answer(query: Any, items: list[dict[str, Any]]) -> str:
-    count = len(items)
+def format_answer(
+    query: Any, items: list[dict[str, Any]], *, total: int | None = None
+) -> str:
+    count = len(items) if total is None else total
     subject = query.media_type or "рекламных конструкций"
     if query.district:
         subject += f" в районе {query.district}"
@@ -62,7 +64,12 @@ def format_answer(query: Any, items: list[dict[str, Any]]) -> str:
     return f"Найдено {count} {subject} за {_period(query)}."
 
 
-def format_area_answer(places: list[str], items: list[dict[str, Any]]) -> str:
+def format_area_answer(
+    places: list[str],
+    items: list[dict[str, Any]],
+    *,
+    total: int | None = None,
+) -> str:
     """Простой ответ для поиска вокруг населённого пункта.
 
     Только название пункта, количество вариантов и сами варианты —
@@ -72,7 +79,7 @@ def format_area_answer(places: list[str], items: list[dict[str, Any]]) -> str:
     if places:
         lines.append(", ".join(dict.fromkeys(places)))
 
-    count = len(items)
+    count = len(items) if total is None else total
     mod10, mod100 = count % 10, count % 100
     if mod10 == 1 and mod100 != 11:
         word = "вариант"
@@ -105,6 +112,10 @@ def format_area_answer(places: list[str], items: list[dict[str, Any]]) -> str:
             price = f"{int(item['price']):,}".replace(",", " ")
             line += f" — {price} ₽"
         lines.append(line)
+
+    remaining = count - len(items)
+    if remaining > 0:
+        lines.append(f"… и ещё {remaining} — откройте на карте или в списке.")
 
     return "\n".join(lines)
 

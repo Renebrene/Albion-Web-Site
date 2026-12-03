@@ -397,8 +397,12 @@ class ChatService:
         suggestions: list[ChatSuggestion] | None = None,
         warnings: list[str] | None = None,
         answer_source: str | None = None,
+        total_count: int | None = None,
+        action_items: list[dict[str, Any]] | None = None,
     ) -> ChatMessageResponse:
         items = items or []
+        action_items = action_items if action_items is not None else items
+        count = len(action_items) if total_count is None else total_count
         return ChatMessageResponse(
             session_id=session.id,
             message_id=uuid4(),
@@ -412,9 +416,9 @@ class ChatService:
             ),
             query=ChatQuery.from_query(query) if query else None,
             clarification=clarification,
-            results=ChatResults(count=len(items), items=items),
+            results=ChatResults(count=count, items=items),
             suggestions=suggestions or [],
-            actions=ChatActions(**actions_for(items)),
+            actions=ChatActions(**actions_for(action_items)),
             warnings=warnings or [],
         )
 
@@ -836,7 +840,13 @@ class ChatService:
 
             suggestions = self._suggestions(query, items)
 
-            answer = format_answer(query, items)
+            display_max = max(
+                1, int(os.getenv("ALBION_CHAT_DISPLAY_MAX_ITEMS", "50"))
+            )
+            total_count = len(items)
+            display_items = items[:display_max]
+
+            answer = format_answer(query, display_items, total=total_count)
             answer_source = "rules"
 
             if not items and suggestions:
@@ -851,7 +861,9 @@ class ChatService:
 
             if area_places and items:
                 # Для поиска вокруг посёлка — простой список, без LLMs.
-                answer = format_area_answer(area_places, items)
+                answer = format_area_answer(
+                    area_places, display_items, total=total_count
+                )
                 answer_source = "rules"
             elif items and len(items) <= llm_answer_max_items:
                 # Обычный чат: опциональная «живая» фразировка по найденным.
@@ -861,7 +873,7 @@ class ChatService:
                     payload.message,
                     query,
                     items,
-                    total=len(items),
+                    total=total_count,
                 )
                 if generated:
                     answer = generated
@@ -872,10 +884,12 @@ class ChatService:
                 query=query,
                 answer=answer,
                 source=source,
-                items=items,
+                items=display_items,
                 suggestions=suggestions,
                 warnings=warnings,
                 answer_source=answer_source,
+                total_count=total_count,
+                action_items=items,
             )
             session.pending = None
             session.last_result_ids = [int(item["id"]) for item in items]
