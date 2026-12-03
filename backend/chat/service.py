@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import importlib.resources
 import logging
+import os
 import re
 import threading
 from dataclasses import replace
@@ -844,12 +845,18 @@ class ChatService:
                     "Ниже — похожие варианты."
                 )
 
+            llm_answer_max_items = int(
+                os.getenv("ALBION_CHAT_LLM_ANSWER_MAX_ITEMS", "20")
+            )
+
             if area_places and items:
                 # Для поиска вокруг посёлка — простой список, без LLMs.
                 answer = format_area_answer(area_places, items)
                 answer_source = "rules"
-            elif items:
+            elif items and len(items) <= llm_answer_max_items:
                 # Обычный чат: опциональная «живая» фразировка по найденным.
+                # Для больших выдач пропускаем LLM — latency слишком высока,
+                # а детерминированный ответ понятнее.
                 generated = llm.answer(
                     payload.message,
                     query,

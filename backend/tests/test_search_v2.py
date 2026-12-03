@@ -545,6 +545,45 @@ def test_llm_answer_is_none_when_disabled(monkeypatch):
     )
 
 
+def test_llm_answer_skipped_for_large_result_sets(monkeypatch):
+    items = [
+        {
+            "id": i,
+            "type": "Щит",
+            "city": "Ростов-на-Дону",
+            "address": f"Улица {i}",
+            "side": "A",
+            "size": "6 X 3 Метр",
+            "price": 10000 + i,
+            "status": "Свободно",
+        }
+        for i in range(1, 22)
+    ]
+
+    class FakeBridge:
+        def default_year(self):
+            return 2026
+
+        def search_rich(self, query):
+            return items
+
+    calls = []
+
+    def fake_answer(*args, **kwargs):
+        calls.append(args)
+        return "llm text"
+
+    monkeypatch.setenv("ALBION_CHAT_LLM_ANSWER_MAX_ITEMS", "20")
+    monkeypatch.setattr(llm, "answer", fake_answer)
+
+    service = ChatService(bridge=FakeBridge(), store=ChatStore())
+    response = service.message(ChatMessageRequest(message="щиты в ростове"))
+
+    assert response.results.count == 21
+    assert response.answer_source == "rules"
+    assert calls == []
+
+
 def test_chat_returns_friendly_fallback_for_unrecognized_request(monkeypatch):
     class FakeBridge:
         def default_year(self):
