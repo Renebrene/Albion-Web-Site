@@ -27,6 +27,7 @@
     </div>
 
     <p v-if="error" class="error-text">{{ error }}</p>
+    <p v-if="success" class="success-text">{{ success }}</p>
 
     <div class="toolbar">
       <q-btn
@@ -789,7 +790,18 @@ const router = useRouter()
 const slides = ref([])
 const loading = ref(false)
 const error = ref('')
+const success = ref('')
 const savingKey = ref(null)
+let successTimer = null
+
+function showSuccess(message) {
+  success.value = message
+  if (successTimer) clearTimeout(successTimer)
+  successTimer = setTimeout(() => {
+    success.value = ''
+    successTimer = null
+  }, 2500)
+}
 
 /*
  * Снимки редактируемого состояния по частям: слайды, настройки гео-блока,
@@ -1234,9 +1246,14 @@ function onBeforeUnload(event) {
   event.returnValue = ''
 }
 
-/* Сообщения от полей выбора медиа: ошибки — в баннер, успех — тихо. */
+/* Сообщения от полей выбора медиа. */
 function onMediaNotify(message, type = 'success') {
-  error.value = type === 'error' ? message : ''
+  if (type === 'error') {
+    error.value = message
+    return
+  }
+  error.value = ''
+  if (message) showSuccess(message)
 }
 
 const feedback = ref([])
@@ -1744,12 +1761,14 @@ async function pickSlideImage(slide, picked) {
     if (target) {
       target.image = url
       await saveItem(target)
+      if (!error.value) showSuccess('Фото карточки сохранено')
       return
     }
   }
 
   slide.image = url
   await saveSlide(slide)
+  if (!error.value) showSuccess('Фото слайда сохранено')
 }
 
 async function clearSlidePhoto(slide) {
@@ -1759,12 +1778,14 @@ async function clearSlidePhoto(slide) {
     if (target) {
       target.image = ''
       await saveItem(target)
+      if (!error.value) showSuccess('Фото карточки удалено')
       return
     }
   }
 
   slide.image = ''
   await saveSlide(slide)
+  if (!error.value) showSuccess('Фото слайда удалено')
 }
 
 function setHero(slide) {
@@ -2090,6 +2111,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', onBeforeUnload)
+  if (successTimer) clearTimeout(successTimer)
 })
 </script>
 
