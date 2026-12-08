@@ -12,6 +12,7 @@ bridge**, а не отдельная поисковая система: осно
 |---|---|---|
 | POST | `/api/chat` | создать сессию (`{session_id}`) |
 | POST | `/api/chat/message` | обработать сообщение |
+| POST | `/api/chat/message/stream` | то же, SSE: `results`, затем `answer` |
 | POST | `/api/chat/{session_id}/message` | то же, session_id из пути |
 | POST | `/api/chat/reset` | сбросить сессию |
 
