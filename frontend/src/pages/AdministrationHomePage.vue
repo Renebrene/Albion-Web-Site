@@ -182,7 +182,12 @@
           <MediaSourceButtons
             dense
             section="Слайдеры"
-            @pick="p => { slide.image = p.url; saveSlide(slide) }"
+            @pick="
+              p => {
+                slide.image = p.url
+                saveSlide(slide)
+              }
+            "
             @notify="onMediaNotify"
           />
           <q-btn
@@ -191,7 +196,7 @@
             dense
             no-caps
             label="Убрать фото"
-            @click="slide.image = ''; saveSlide(slide)"
+            @click="clearSlidePhoto(slide)"
           />
         </div>
       </div>
@@ -406,7 +411,12 @@
               <MediaSourceButtons
                 dense
                 section="Слайдеры"
-                @pick="p => { item.image = p.url; saveItem(item) }"
+                @pick="
+                  p => {
+                    item.image = p.url
+                    saveItem(item)
+                  }
+                "
                 @notify="onMediaNotify"
               />
               <q-btn
@@ -415,7 +425,7 @@
                 dense
                 no-caps
                 label="Убрать фото"
-                @click="item.image = ''; saveItem(item)"
+                @click="clearItemPhoto(item)"
               />
             </div>
           </div>
@@ -1191,6 +1201,11 @@ function saveSlide(slide) {
   )
 }
 
+function clearSlidePhoto(slide) {
+  slide.image = ''
+  saveSlide(slide)
+}
+
 function setHero(slide) {
   patchSlide(slide, { is_hero: true })
 }
@@ -1303,6 +1318,11 @@ async function saveItem(item) {
   } finally {
     savingKey.value = null
   }
+}
+
+function clearItemPhoto(item) {
+  item.image = ''
+  saveItem(item)
 }
 
 async function removeItem(slide, item) {
