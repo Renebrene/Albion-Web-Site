@@ -1042,11 +1042,35 @@ def _path_usage(cur, filename: str, storage_path: str) -> dict:
         ),
         "in_home": (
             exists(
-                "SELECT 1 FROM home_slides WHERE image_path LIKE %s OR code LIKE %s LIMIT 1",
+                """
+                SELECT 1
+                FROM home_slides s
+                WHERE s.is_active = TRUE
+                  AND (s.image_path LIKE %s OR s.code LIKE %s)
+                  AND (
+                      s.kind <> 'hero'
+                      OR NOT EXISTS (
+                          SELECT 1
+                          FROM home_slide_items i
+                          WHERE i.slide_id = s.id
+                            AND i.is_active = TRUE
+                      )
+                  )
+                LIMIT 1
+                """,
                 (mask, path_mask),
             )
             or exists(
-                "SELECT 1 FROM home_slide_items WHERE image_path LIKE %s LIMIT 1",
+                """
+                SELECT 1
+                FROM home_slide_items i
+                JOIN home_slides s ON s.id = i.slide_id
+                WHERE s.is_active = TRUE
+                  AND s.kind = 'hero'
+                  AND i.is_active = TRUE
+                  AND i.image_path LIKE %s
+                LIMIT 1
+                """,
                 (mask,),
             )
         ),
