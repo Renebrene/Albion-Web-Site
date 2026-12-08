@@ -1,6 +1,10 @@
 import { computed, ref } from 'vue'
 
-import { resetChat, sendChatMessage } from '../services/chatApi'
+import {
+  resetChat,
+  sendChatMessage,
+  sendChatMessageStream
+} from '../services/chatApi'
 
 /*
  * Версия схемы хранения: при изменении формата ответа старые сохранённые
@@ -277,28 +281,17 @@ function createStore(key) {
     /* Индекс оптимистичного сообщения: при отмене откатываем его. */
     const messageIndex = messages.value.length - 1
 
-    try {
-      const response = await sendChatMessage(
-        {
-          session_id: sessionId.value,
-          request_id:
-            typeof crypto?.randomUUID === 'function'
-              ? crypto.randomUUID()
-              : undefined,
-          message: text,
-          context,
-          chat_key: key,
-          mode: roadrunnerActive.value ? 'roadrunner' : 'default'
-        },
-        controller.signal
-      )
+    /*
+     * Потоковый ответ: сначала `results` с карточками, потом `answer` с
+     * финальным текстом. Держим индекс сообщения, чтобы заменить первый
+     * кадр финальным, а не добавлять два ответа подряд.
+     */
+    let assistantIndex = null
+    let streamedResponse = null
 
-      /* Чат очистили/пересоздали, пока шёл запрос — ответ уже не нужен. */
-      if (generation !== requestGeneration) {
-        return { status: 'ignored' }
-      }
-
+    const applyResponse = response => {
       sessionId.value = response.session_id
+      streamedResponse = response
       lastResponse.value = response
 
       // Сценарий уже сохранён на бэкенде; сразу передаём его баннеру,
@@ -313,7 +306,7 @@ function createStore(key) {
         setRoadrunnerMode(false)
       }
 
-      messages.value.push({
+      const nextMessage = {
         role: 'assistant',
         text: response.answer,
         pending: response.pending,
@@ -324,9 +317,69 @@ function createStore(key) {
         actions: response.actions,
         query: response.query,
         warnings: response.warnings
-      })
+      }
+
+      if (assistantIndex === null) {
+        messages.value.push(nextMessage)
+        assistantIndex = messages.value.length - 1
+      } else {
+        messages.value.splice(assistantIndex, 1, nextMessage)
+      }
+
+      /* Первый кадр тоже переживает перезагрузку страницы. */
       persist()
-      return { status: 'ok', response }
+    }
+
+    const payload = {
+      session_id: sessionId.value,
+      request_id:
+        typeof crypto?.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : undefined,
+      message: text,
+      context,
+      chat_key: key,
+      mode: roadrunnerActive.value ? 'roadrunner' : 'default'
+    }
+
+    try {
+      try {
+        await sendChatMessageStream(payload, {
+          signal: controller.signal,
+          onEvent: (event, data) => {
+            if (generation !== requestGeneration) return
+
+            if (event === 'error') {
+              throw new Error(data.detail || 'Не удалось получить ответ')
+            }
+
+            if (event === 'results' || event === 'answer') {
+              applyResponse(data)
+            }
+          }
+        })
+      } catch (exc) {
+        /*
+         * Старый бэкенд без SSE: 404/405 безопасно повторяем обычным
+         * запросом, сервер ещё ничего не изменил.
+         */
+        if (exc?.status !== 404 && exc?.status !== 405) {
+          throw exc
+        }
+
+        applyResponse(await sendChatMessage(payload, controller.signal))
+      }
+
+      /* Чат очистили/пересоздали, пока шёл запрос — ответ уже не нужен. */
+      if (generation !== requestGeneration) {
+        return { status: 'ignored' }
+      }
+
+      if (!streamedResponse) {
+        throw new Error('Пустой ответ помощника')
+      }
+
+      return { status: 'ok', response: streamedResponse }
     } catch (exc) {
       if (generation !== requestGeneration) {
         return { status: 'ignored' }
@@ -337,6 +390,10 @@ function createStore(key) {
        * убираем его из ленты и разрешаем панели вернуть текст в поле.
        */
       if (stopRequested || exc?.code === 'aborted') {
+        if (assistantIndex !== null) {
+          messages.value.splice(assistantIndex, 1)
+        }
+
         if (messages.value[messageIndex]?.role === 'user') {
           messages.value.splice(messageIndex, 1)
         }
@@ -349,11 +406,24 @@ function createStore(key) {
           ? 'Помощник не ответил вовремя. Попробуйте ещё раз.'
           : exc?.message || 'Не удалось обратиться к помощнику.'
 
-      messages.value.push({
-        role: 'assistant',
-        text: `Ошибка: ${error.value}`,
-        error: true
-      })
+      /*
+       * Если карточки уже пришли, не выбрасываем их: показываем ошибку в
+       * том же ответе, чтобы найденные варианты остались на экране.
+       */
+      if (assistantIndex !== null) {
+        messages.value.splice(assistantIndex, 1, {
+          ...messages.value[assistantIndex],
+          text: `Ошибка: ${error.value}`,
+          error: true,
+          pending: false
+        })
+      } else {
+        messages.value.push({
+          role: 'assistant',
+          text: `Ошибка: ${error.value}`,
+          error: true
+        })
+      }
       persist()
 
       /*

@@ -87,6 +87,122 @@ export function sendChatMessage(payload, signal) {
   })
 }
 
+/*
+ * Потоковый ответ: сервер присылает SSE-события `results` (карточки готовы,
+ * LLM ещё думает) и `answer` (финальный текст). Если поток недоступен,
+ * вызывающий код может откатиться на обычный sendChatMessage.
+ */
+export async function sendChatMessageStream(
+  payload,
+  { signal: externalSignal, onEvent, timeoutMs = REQUEST_TIMEOUT_MS } = {}
+) {
+  const controller = new AbortController()
+  let timedOut = false
+
+  const abortFromExternal = () => controller.abort()
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort()
+    } else {
+      externalSignal.addEventListener('abort', abortFromExternal, {
+        once: true
+      })
+    }
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+
+  try {
+    const response = await fetch(`${API_URL}/chat/message/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    })
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}))
+      const error = new Error(data.detail || `API error: ${response.status}`)
+      error.status = response.status
+      throw error
+    }
+
+    if (!response.body) {
+      throw new Error('Потоковый ответ недоступен')
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let finished = false
+
+    const dispatch = frame => {
+      let event = 'message'
+      const dataLines = []
+
+      for (const line of frame.split('\n')) {
+        if (line.startsWith('event:')) {
+          event = line.slice(6).trim()
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trimStart())
+        }
+      }
+
+      if (!dataLines.length) return
+
+      const data = JSON.parse(dataLines.join('\n'))
+      onEvent?.(event, data)
+
+      if (event === 'answer') {
+        finished = true
+      }
+    }
+
+    while (true) {
+      const { done, value } = await reader.read()
+
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary !== -1) {
+        const frame = buffer.slice(0, boundary)
+        buffer = buffer.slice(boundary + 2)
+        dispatch(frame)
+        boundary = buffer.indexOf('\n\n')
+      }
+    }
+
+    buffer += decoder.decode()
+
+    if (buffer.trim()) {
+      dispatch(buffer)
+    }
+
+    if (!finished) {
+      throw new Error('Потоковый ответ оборвался')
+    }
+  } catch (error) {
+    if (timedOut) {
+      throw requestError('Помощник не ответил вовремя', 'timeout')
+    }
+
+    if (error?.name === 'AbortError') {
+      throw requestError('Запрос отменён', 'aborted')
+    }
+
+    throw error
+  } finally {
+    clearTimeout(timer)
+    externalSignal?.removeEventListener('abort', abortFromExternal)
+  }
+}
+
 export function resetChat(sessionId) {
   return request('/chat/reset', {
     method: 'POST',

@@ -2,6 +2,27 @@ from __future__ import annotations
 
 from typing import Any
 
+# Поля результата чата, которые реально использует интерфейс (карточки,
+# месяцы, портфель, просмотр фото). Полные объекты поиска содержат много
+# служебных и дублирующихся полей; для чата они не нужны, а payload растёт
+# в разы (50 карточек — это сотни килобайт).
+CHAT_ITEM_FIELDS = (
+    "id",
+    "address",
+    "city",
+    "district",
+    "side",
+    "type",
+    "size",
+    "price",
+    "load_percent",
+    "lat",
+    "lng",
+    "monthly_prices",
+    "monthly_statuses",
+    "month_texts",
+)
+
 MONTH_NAMES = {
     1: "январь",
     2: "февраль",
@@ -118,6 +139,65 @@ def format_area_answer(
         lines.append(f"… и ещё {remaining} — откройте на карте или в списке.")
 
     return "\n".join(lines)
+
+
+def compact_chat_item(item: dict[str, Any]) -> dict[str, Any]:
+    """Оставить только поля, которые рисует чат.
+
+    Полный результат поиска содержит дубли: ``name``/``title``,
+    ``lat``/``latitude``, ``photo``/``photo_url``/``photo_large``,
+    ``monthly`` и ``monthly_prices``. Для 50 карточек такие дубли дают
+    десятки килобайт впустую. Полные объекты по-прежнему используются для
+    ``actions`` и LLM-ответа; урезается только то, что уходит в ``items``.
+    """
+    result: dict[str, Any] = {}
+
+    for field in CHAT_ITEM_FIELDS:
+        if field in item and item[field] is not None:
+            result[field] = item[field]
+
+    # Координаты: в старых выгрузках встречаются длинные имена.
+    if "lat" not in result and item.get("latitude") is not None:
+        result["lat"] = item["latitude"]
+    if "lng" not in result and item.get("longitude") is not None:
+        result["lng"] = item["longitude"]
+
+    # Адрес — основная подпись; имя нужно только как запасной вариант.
+    if not result.get("address"):
+        fallback_name = item.get("name") or item.get("title")
+        if fallback_name:
+            result["name"] = fallback_name
+
+    # Тип — основное поле; media_type оставляем только при его отсутствии.
+    if not result.get("type") and item.get("media_type"):
+        result["type"] = item["media_type"]
+
+    # Медиа: миниатюра и крупный вариант нужны всегда, card/url — только
+    # если крупного нет (иначе это тот же файл под другим именем).
+    for field in ("photo_thumb", "photo_large", "map_thumb", "map_large"):
+        if item.get(field):
+            result[field] = item[field]
+
+    if item.get("photo") and not result.get("photo_large"):
+        result["photo"] = item["photo"]
+    if item.get("photo_url") and not (
+        result.get("photo_large") or result.get("photo")
+    ):
+        result["photo_url"] = item["photo_url"]
+    if item.get("map_card") and not result.get("map_large"):
+        result["map_card"] = item["map_card"]
+
+    # ``map`` — исходная ссылка на Яндекс.Диск. Если она совпадает с
+    # локальной картой, это просто дубль.
+    map_value = item.get("map")
+    if map_value and map_value not in {
+        item.get("map_card"),
+        item.get("map_large"),
+        item.get("map_thumb"),
+    }:
+        result["map"] = map_value
+
+    return result
 
 
 def actions_for(items: list[dict[str, Any]]) -> dict[str, Any]:

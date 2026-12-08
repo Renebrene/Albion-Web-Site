@@ -706,8 +706,15 @@ onBeforeUnmount(() => {
   }
 })
 
+/*
+ * Один Intl.NumberFormat на модуль: в шаблоне цена форматируется для
+ * каждой карточки и каждого месяца, а создание форматтера на каждый
+ * вызов заметно грело рендер длинной истории.
+ */
+const priceFormatter = new Intl.NumberFormat('ru-RU')
+
 function formatPrice(value) {
-  return new Intl.NumberFormat('ru-RU').format(value)
+  return priceFormatter.format(value)
 }
 
 /* ------------------------------------------------- превью */

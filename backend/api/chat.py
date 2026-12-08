@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
+import queue
+import threading
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from backend.chat import llm
@@ -129,6 +133,63 @@ def send_session_message(
 ) -> ChatMessageResponse:
     payload.session_id = session_id
     return send_message(payload)
+
+
+@router.post("/message/stream")
+def send_message_stream(payload: ChatMessageRequest) -> StreamingResponse:
+    """SSE: сначала результаты поиска, затем финальный ответ LLM.
+
+    Сервис синхронный (БД + блокирующий HTTP к LLM), поэтому работает в
+    отдельном потоке, а генератор отдаёт события по мере поступления.
+    Старый ``POST /api/chat/message`` остаётся для совместимости.
+    """
+
+    events: queue.Queue[tuple[str, dict] | None] = queue.Queue()
+
+    def run() -> None:
+        try:
+            def first_frame(response: ChatMessageResponse) -> None:
+                events.put(("results", response.model_dump(mode="json")))
+
+            response = _service.message(payload, first_frame=first_frame)
+            events.put(("answer", response.model_dump(mode="json")))
+        except ValueError as exc:
+            events.put(("error", {"detail": str(exc)}))
+        except Exception:  # noqa: BLE001
+            logger.exception("Ошибка потокового ответа чата")
+            events.put(
+                (
+                    "error",
+                    {"detail": "Не удалось получить ответ помощника."},
+                )
+            )
+        finally:
+            events.put(None)
+
+    threading.Thread(target=run, name="chat-stream", daemon=True).start()
+
+    def stream():
+        while True:
+            item = events.get()
+
+            if item is None:
+                break
+
+            event, data = item
+            yield (
+                f"event: {event}\n"
+                f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
+            )
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 
 @router.post("/reset")

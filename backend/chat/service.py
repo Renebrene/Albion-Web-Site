@@ -9,7 +9,7 @@ import threading
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from uuid import UUID, uuid4
 
 from engine.dictionary.synonym_dictionary import SynonymDictionary
@@ -20,6 +20,7 @@ from engine.search.postgresql_chat_engine import PendingSearchQuery
 from backend.chat import llm
 from backend.chat.formatting import (
     actions_for,
+    compact_chat_item,
     format_answer,
     format_area_answer,
 )
@@ -403,6 +404,22 @@ class ChatService:
         items = items or []
         action_items = action_items if action_items is not None else items
         count = len(action_items) if total_count is None else total_count
+
+        # В ответ кладём облегчённые карточки, а actions строим по полным
+        # объектам: по ids карта/список/портфель сами подтянут данные.
+        display_items = [compact_chat_item(item) for item in items]
+        display_suggestions = [
+            suggestion.model_copy(
+                update={
+                    "items": [
+                        compact_chat_item(item)
+                        for item in suggestion.items
+                    ]
+                }
+            )
+            for suggestion in (suggestions or [])
+        ]
+
         return ChatMessageResponse(
             session_id=session.id,
             message_id=uuid4(),
@@ -416,8 +433,8 @@ class ChatService:
             ),
             query=ChatQuery.from_query(query) if query else None,
             clarification=clarification,
-            results=ChatResults(count=count, items=items),
-            suggestions=suggestions or [],
+            results=ChatResults(count=count, items=display_items),
+            suggestions=display_suggestions,
             actions=ChatActions(**actions_for(action_items)),
             warnings=warnings or [],
         )
@@ -520,7 +537,18 @@ class ChatService:
 
         return result
 
-    def message(self, payload: ChatMessageRequest) -> ChatMessageResponse:
+    def message(
+        self,
+        payload: ChatMessageRequest,
+        *,
+        first_frame: Callable[[ChatMessageResponse], None] | None = None,
+    ) -> ChatMessageResponse:
+        """Обработать сообщение.
+
+        ``first_frame`` вызывается один раз, когда результаты поиска уже
+        готовы, но LLM-фразировка ещё не сгенерирована. Так SSE-клиент
+        показывает карточки сразу, не ожидая модель.
+        """
         self._refresh_dictionary()
 
         # Serialize turns of the same session. In PostgreSQL mode the lock is
@@ -536,7 +564,9 @@ class ChatService:
             if session is None:
                 session = self._session(payload.session_id)
 
-            return self._message_locked(payload, session)
+            return self._message_locked(
+                payload, session, first_frame=first_frame
+            )
 
     @staticmethod
     def _area_search(
@@ -600,6 +630,8 @@ class ChatService:
         self,
         payload: ChatMessageRequest,
         session: ChatSession,
+        *,
+        first_frame: Callable[[ChatMessageResponse], None] | None = None,
     ) -> ChatMessageResponse:
         cached = self.store.response_for(session, payload.request_id)
         if cached is not None:
@@ -858,6 +890,30 @@ class ChatService:
             llm_answer_max_items = int(
                 os.getenv("ALBION_CHAT_LLM_ANSWER_MAX_ITEMS", "20")
             )
+
+            # Быстрый первый кадр для SSE: карточки и детерминированный
+            # ответ уходят клиенту до запроса к LLM.
+            if (
+                first_frame is not None
+                and items
+                and not area_places
+                and len(items) <= llm_answer_max_items
+                and llm.answers_enabled()
+            ):
+                first_frame(
+                    self._response(
+                        session,
+                        query=query,
+                        answer=answer,
+                        source=source,
+                        items=display_items,
+                        suggestions=suggestions,
+                        warnings=warnings,
+                        answer_source=answer_source,
+                        total_count=total_count,
+                        action_items=items,
+                    )
+                )
 
             if area_places and items:
                 # Для поиска вокруг посёлка — простой список, без LLMs.
