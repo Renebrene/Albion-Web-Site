@@ -345,7 +345,11 @@ def geo_content(auth=Depends(require_admin)):
 
 @router.patch("/geo/settings")
 def geo_settings(payload: dict, auth=Depends(require_admin)):
-    return {"success": True, "settings": update_settings(payload or {})}
+    try:
+        settings = update_settings(payload or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"success": True, "settings": settings}
 
 
 @router.post("/geo/locations")

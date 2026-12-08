@@ -182,7 +182,7 @@
           <MediaSourceButtons
             dense
             section="Слайдеры"
-            @pick="p => (slide.image = p.url)"
+            @pick="p => { slide.image = p.url; saveSlide(slide) }"
             @notify="onMediaNotify"
           />
           <q-btn
@@ -191,7 +191,7 @@
             dense
             no-caps
             label="Убрать фото"
-            @click="slide.image = ''"
+            @click="slide.image = ''; saveSlide(slide)"
           />
         </div>
       </div>
@@ -406,7 +406,7 @@
               <MediaSourceButtons
                 dense
                 section="Слайдеры"
-                @pick="p => (item.image = p.url)"
+                @pick="p => { item.image = p.url; saveItem(item) }"
                 @notify="onMediaNotify"
               />
               <q-btn
@@ -415,7 +415,7 @@
                 dense
                 no-caps
                 label="Убрать фото"
-                @click="item.image = ''"
+                @click="item.image = ''; saveItem(item)"
               />
             </div>
           </div>
