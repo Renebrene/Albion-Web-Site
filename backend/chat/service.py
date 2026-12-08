@@ -737,7 +737,58 @@ class ChatService:
         query: SearchQuery
         clarification_text: str | None = None
 
+        def _is_greeting_or_help(text: str) -> bool:
+            n = (text or "").strip().lower().rstrip("!.,?)( ")
+            if not n:
+                return True
+            greetings = {
+                "привет", "здравствуй", "здравствуйте", "добрый день",
+                "добрый вечер", "доброе утро", "хай", "hello", "hi", "hey", "йо", "ку",
+            }
+            if n in greetings:
+                return True
+            words = n.split()
+            # Короткое приветствие без поискового смысла: "привет бот", "добрый день!"
+            if words and words[0] in greetings and len(words) <= 2:
+                return True
+            helpy = (
+                "что ты умеешь", "что умеешь", "как пользоваться", "как спросить",
+                "помощь", "help", "справка", "что можешь",
+            )
+            return any(n == h for h in helpy)
+
         try:
+            if _is_greeting_or_help(payload.message) and not isinstance(session.pending, PendingSearchQuery):
+                response = self._response(
+                    session,
+                    query=None,
+                    answer=(
+                        "Здравствуйте! Я помогу найти рекламные поверхности. "
+                        "Напишите город, адрес, тип конструкции или период. "
+                        "Например: «Ростов-на-Дону, щиты, свободные в июне» "
+                        "или «покажи конструкции рядом с Ворошиловским проспектом»."
+                    ),
+                    source="rules",
+                    warnings=warnings,
+                )
+                self.store.save_state(session)
+                if payload.request_id is not None:
+                    self.store.remember_response(
+                        session,
+                        payload.request_id,
+                        response.model_dump(mode="json"),
+                    )
+                try:
+                    log_turn(
+                        session_id=session.id,
+                        chat_key=payload.chat_key,
+                        question=payload.message,
+                        answer=response.answer,
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+                return response
+
             if isinstance(session.pending, PendingSearchQuery):
                 try:
                     query = session.pending.resolve(payload.message, self.dictionary)
