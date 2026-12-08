@@ -187,6 +187,11 @@ def compact_chat_item(item: dict[str, Any]) -> dict[str, Any]:
     if item.get("map_card") and not result.get("map_large"):
         result["map_card"] = item["map_card"]
 
+    # Старый/внешний формат без monthly_prices: фронтенд умеет читать
+    # `monthly` как запасной вариант, поэтому не выбрасываем его.
+    if "monthly_prices" not in result and item.get("monthly"):
+        result["monthly"] = item["monthly"]
+
     # ``map`` — исходная ссылка на Яндекс.Диск. Если она совпадает с
     # локальной картой, это просто дубль.
     map_value = item.get("map")

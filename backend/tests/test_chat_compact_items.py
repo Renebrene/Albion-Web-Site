@@ -106,9 +106,10 @@ def test_compact_item_keeps_fallbacks_when_no_large_media():
     assert compact["lng"] == 39.7
     assert compact["photo_url"] == "/storage/photo/large.jpg"
     assert compact["map_card"] == "/storage/map/card.jpg"
-    # Старый формат monthly без monthly_prices пока не нормализуем:
-    # фронтенд умеет читать его как запасной вариант.
+    # Старый формат monthly без monthly_prices сохраняем как запасной:
+    # фронтенд умеет читать его в чипах месяцев.
     assert "monthly_prices" not in compact
+    assert compact["monthly"] == {"11": {"price": 12000, "status": "FREE"}}
 
 
 def test_stream_first_frame_arrives_before_llm_answer(monkeypatch):
