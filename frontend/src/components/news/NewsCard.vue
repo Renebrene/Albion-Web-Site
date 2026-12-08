@@ -311,15 +311,6 @@ function openNews() {
   font-weight: 850;
 }
 
-.news-card-large h2 {
-  font-size: clamp(19px, 1.7vw, 25px);
-  line-height: 1.08;
-}
-
-.news-card-horizontal h2 {
-  font-size: clamp(17px, 1.4vw, 21px);
-}
-
 .news-card p {
   margin: 9px 0 0;
   color: #65727b;

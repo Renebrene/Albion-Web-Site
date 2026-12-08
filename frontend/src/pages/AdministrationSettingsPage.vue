@@ -157,6 +157,7 @@
             color="primary"
             label="Сохранить"
             :loading="saving"
+            :disable="saving || !dirty"
             @click="save"
           />
         </div>

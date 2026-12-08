@@ -13,6 +13,7 @@
           no-caps
           label="Обновить"
           :loading="loading"
+          :disable="!dirty || loading"
           @click="load"
         />
         <q-btn
@@ -170,28 +171,23 @@
         <div
           class="photo-preview"
           :style="
-            slide.image
-              ? { backgroundImage: `url('${slide.image}')` }
+            slidePreviewImage(slide)
+              ? { backgroundImage: `url('${slidePreviewImage(slide)}')` }
               : undefined
           "
         >
-          <span v-if="!slide.image">нет фото</span>
+          <span v-if="!slidePreviewImage(slide)">нет фото</span>
         </div>
 
         <div class="photo-actions">
           <MediaSourceButtons
             dense
             section="Слайдеры"
-            @pick="
-              p => {
-                slide.image = p.url
-                saveSlide(slide)
-              }
-            "
+            @pick="p => pickSlideImage(slide, p)"
             @notify="onMediaNotify"
           />
           <q-btn
-            v-if="slide.image"
+            v-if="slidePreviewImage(slide)"
             flat
             dense
             no-caps
@@ -207,6 +203,7 @@
           no-caps
           label="Сохранить слайд"
           :loading="savingKey === `slide-${slide.id}`"
+          :disable="!dirty"
           @click="saveSlide(slide)"
         />
       </div>
@@ -255,6 +252,7 @@
             no-caps
             label="Сохранить"
             :loading="savingKey === `btn-${btn.id}`"
+            :disable="!dirty"
             @click="saveButton(btn)"
           />
           <q-btn
@@ -436,6 +434,7 @@
               no-caps
               label="Сохранить карточку"
               :loading="savingKey === `item-${item.id}`"
+              :disable="!dirty"
               @click="saveItem(item)"
             />
           </div>
@@ -484,6 +483,7 @@
                 no-caps
                 label="Сохранить"
                 :loading="savingKey === `btn-${btn.id}`"
+                :disable="!dirty"
                 @click="saveButton(btn)"
               />
               <q-btn
@@ -512,7 +512,14 @@
     <section class="section-card geo-admin">
       <div class="section-title">
         <div>Города, районы и достопримечательности</div>
-        <q-btn flat dense no-caps label="Обновить" @click="loadGeo" />
+        <q-btn
+          flat
+          dense
+          no-caps
+          label="Обновить"
+          :disable="!dirty"
+          @click="loadGeo"
+        />
       </div>
       <div class="geo-settings-row">
         <q-toggle
@@ -624,6 +631,7 @@
                   dense
                   no-caps
                   label="Сохранить"
+                  :disable="!dirty"
                   @click="saveGeoLocation(location)"
                 />
               </div>
@@ -679,6 +687,7 @@
                 dense
                 no-caps
                 label="Сохранить"
+                :disable="!dirty"
                 @click="saveGeoAttraction(attraction)"
               />
               <q-btn
@@ -704,6 +713,7 @@
           no-caps
           icon="refresh"
           label="Обновить"
+          :disable="!dirty"
           @click="loadFeedback"
         />
       </div>
@@ -750,6 +760,7 @@
             no-caps
             color="primary"
             label="Сохранить"
+            :disable="!dirty"
             @click="saveBeforeLeave"
           />
           <q-btn flat no-caps label="Остаться" @click="resolveLeave(false)" />
@@ -930,27 +941,208 @@ function requestSaved(path, options = {}) {
   return request(path, options)
 }
 
-/*
- * Сохранить текущее состояние перед уходом со страницы.
- * Отмечает сохранённым текущий стейт, закрывает диалог ухода
- * и — если остались изменения — снова проверяет dirty (чтобы не
- * показывать диалог заново, если сохранение прошло успешно).
- */
-function saveBeforeLeave() {
-  markSaved()
-  leaveDialog.value = false
+async function patchSaved(path, body) {
+  return requestSaved(path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  })
+}
 
-  if (dirty.value) {
-    // После сохранения снимок обновится, dirty станет false,
-    // а сам уход со страницы уже не предложат.
+function parseJsonObject(value) {
+  try {
+    return value ? JSON.parse(value) : null
+  } catch {
+    return null
+  }
+}
+
+function addChanged(body, key, current, previous) {
+  if (!previous || current !== previous[key]) {
+    body[key] = current
+  }
+}
+
+function savedSlidesById() {
+  const result = {}
+  for (const [id, raw] of Object.entries(savedSlides.value || {})) {
+    result[id] = parseJsonObject(raw)
+  }
+  return result
+}
+
+function savedPlacesById(saved) {
+  const result = {}
+  for (const [id, raw] of Object.entries(saved || {})) {
+    result[id] = parseJsonObject(raw)
+  }
+  return result
+}
+
+function buttonBodyIfChanged(btn, prev) {
+  const body = {}
+  addChanged(body, 'label', btn.label, prev)
+  addChanged(body, 'url', btn.url, prev)
+  addChanged(body, 'variant', btn.variant, prev)
+  return body
+}
+
+/* Сохранить только изменившиеся поля, затем уйти. */
+async function saveBeforeLeave() {
+  error.value = ''
+
+  try {
+    const savedSlidesRaw = savedSlidesById()
+
+    for (const slide of slides.value || []) {
+      const prev = savedSlidesRaw[String(slide.id)] || null
+      const slideBody = {}
+      addChanged(slideBody, 'kind', slide.kind, prev)
+      addChanged(slideBody, 'title', slide.title, prev)
+      addChanged(slideBody, 'text', slide.text, prev)
+      addChanged(slideBody, 'button_label', slide.button_label, prev)
+      addChanged(slideBody, 'button_url', slide.button_url, prev)
+
+      /* Фото отправляем только если оно менялось; сервер мог нормализовать URL. */
+      if (!prev || slide.image !== prev.image) {
+        slideBody.image_path = slide.image
+      }
+
+      if (Object.keys(slideBody).length) {
+        await patchSaved(`/api/admin/home/slides/${slide.id}`, slideBody)
+      }
+
+      const prevItems = prev?.items || []
+      const prevSlideButtons = prev?.buttons || []
+
+      for (const item of slide.items || []) {
+        const savedItem =
+          prevItems.find(entry => String(entry.id) === String(item.id)) || null
+        const itemBody = {}
+        addChanged(itemBody, 'title', item.title, savedItem)
+        addChanged(itemBody, 'text', item.text, savedItem)
+        addChanged(itemBody, 'eyebrow', item.eyebrow, savedItem)
+        addChanged(itemBody, 'slogan', item.slogan, savedItem)
+        addChanged(itemBody, 'button_label', item.button_label, savedItem)
+        addChanged(itemBody, 'button_url', item.button_url, savedItem)
+        addChanged(itemBody, 'button2_label', item.button2_label, savedItem)
+        addChanged(itemBody, 'button2_url', item.button2_url, savedItem)
+        addChanged(itemBody, 'extra', item.extra, savedItem)
+
+        if (!savedItem || item.image !== savedItem.image) {
+          itemBody.image_path = item.image
+        }
+
+        if (Object.keys(itemBody).length) {
+          await patchSaved(`/api/admin/home/items/${item.id}`, itemBody)
+        }
+
+        const prevItemButtons = savedItem?.buttons || []
+
+        for (const btn of item.buttons || []) {
+          const savedBtn =
+            prevItemButtons.find(
+              entry => String(entry.id) === String(btn.id)
+            ) || null
+          const body = buttonBodyIfChanged(btn, savedBtn)
+
+          if (Object.keys(body).length) {
+            await patchSaved(`/api/admin/home/buttons/${btn.id}`, body)
+          }
+        }
+      }
+
+      for (const btn of slide.buttons || []) {
+        const savedBtn =
+          prevSlideButtons.find(entry => String(entry.id) === String(btn.id)) ||
+          null
+        const body = buttonBodyIfChanged(btn, savedBtn)
+
+        if (Object.keys(body).length) {
+          await patchSaved(`/api/admin/home/buttons/${btn.id}`, body)
+        }
+      }
+    }
+
+    const savedSettings = parseJsonObject(savedGeoSettings.value) || {}
+    const currentSettings = geo.value?.settings || {}
+    const settingsBody = {}
+    addChanged(
+      settingsBody,
+      'is_active',
+      currentSettings.is_active,
+      savedSettings
+    )
+    addChanged(
+      settingsBody,
+      'map_links_enabled',
+      currentSettings.map_links_enabled,
+      savedSettings
+    )
+    addChanged(
+      settingsBody,
+      'deck_wheel_mode',
+      currentSettings.deck_wheel_mode,
+      savedSettings
+    )
+
+    if (Object.keys(settingsBody).length) {
+      await patchSaved('/api/admin/home/geo/settings', settingsBody)
+    }
+
+    const savedLocations = savedPlacesById(savedGeoLocations.value)
+
+    for (const location of geo.value?.locations || []) {
+      const savedLocation = savedLocations[String(location.id)] || null
+      const body = {}
+      addChanged(body, 'kind', location.kind, savedLocation)
+      addChanged(body, 'label', location.label, savedLocation)
+      addChanged(body, 'map_value', location.map_value, savedLocation)
+      addChanged(body, 'is_active', location.is_active, savedLocation)
+      addChanged(body, 'description', location.description || '', savedLocation)
+      addChanged(
+        body,
+        'cover_attraction_id',
+        location.cover_attraction_id || null,
+        savedLocation
+      )
+
+      if (Object.keys(body).length) {
+        await patchSaved(`/api/admin/home/geo/locations/${location.id}`, body)
+      }
+    }
+
+    const savedAttractions = savedPlacesById(savedGeoAttractions.value)
+
+    for (const attraction of geo.value?.attractions || []) {
+      const savedAttraction = savedAttractions[String(attraction.id)] || null
+      const body = {}
+      addChanged(body, 'title', attraction.title, savedAttraction)
+      addChanged(body, 'description', attraction.description, savedAttraction)
+      addChanged(body, 'location_id', attraction.location_id, savedAttraction)
+      addChanged(body, 'is_active', attraction.is_active, savedAttraction)
+
+      if (Object.keys(body).length) {
+        await patchSaved(
+          `/api/admin/home/geo/attractions/${attraction.id}`,
+          body
+        )
+      }
+    }
+
+    const data = await requestSaved('/api/admin/home/slides')
+    setSlides(data.slides || [])
+    await loadGeo()
+    markSaved()
+    resolveLeave(true)
+  } catch (exc) {
+    error.value = `Не удалось сохранить изменения: ${exc}`
     resolveLeave(false)
   }
 }
 
-/*
- * Уход со страницы с несохранёнными правками подтверждаем окном страницы
- * (не нативным confirm).
- */
+/* Уход со страницы с несохранёнными правками подтверждаем окном страницы
+   (не нативным confirm). */
 const leaveDialog = ref(false)
 let leaveResolve = null
 
@@ -1333,24 +1525,92 @@ async function patchSlide(slide, payload, key) {
   }
 }
 
-function saveSlide(slide) {
-  patchSlide(
-    slide,
-    {
-      kind: slide.kind,
-      title: slide.title,
-      text: slide.text,
-      button_label: slide.button_label,
-      button_url: slide.button_url,
-      image_path: slide.image
-    },
-    `slide-${slide.id}`
-  )
+function savedSlideSnapshot(slide) {
+  try {
+    const raw = savedSlides.value?.[String(slide?.id)]
+
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
 }
 
-function clearSlidePhoto(slide) {
+function slideImageChanged(slide) {
+  const saved = savedSlideSnapshot(slide)
+
+  return !saved || saved.image !== slide.image
+}
+
+function saveSlide(slide) {
+  const payload = {
+    kind: slide.kind,
+    title: slide.title,
+    text: slide.text,
+    button_label: slide.button_label,
+    button_url: slide.button_url
+  }
+
+  /* Не возвращаем на сервер нормализованный image_path без замены фото. */
+  if (slideImageChanged(slide)) {
+    payload.image_path = slide.image
+  }
+
+  return patchSlide(slide, payload, `slide-${slide.id}`)
+}
+
+function isHeroSlide(slide) {
+  return Boolean(slide?.is_hero || slide?.kind === 'hero')
+}
+
+function heroPrimaryItem(slide) {
+  const items = (slide?.items || []).filter(item => item.is_active !== false)
+
+  return items[0] || null
+}
+
+function slidePreviewImage(slide) {
+  if (isHeroSlide(slide)) {
+    const target = heroPrimaryItem(slide)
+
+    if (target) return target.image || ''
+
+    return slide?.image || ''
+  }
+
+  return slide?.image || ''
+}
+
+/* Выбор фото: для hero-слайда картинка меняется у первой активной карточки. */
+async function pickSlideImage(slide, picked) {
+  const url = picked?.url || ''
+
+  if (isHeroSlide(slide)) {
+    const target = heroPrimaryItem(slide)
+
+    if (target) {
+      target.image = url
+      await saveItem(target)
+      return
+    }
+  }
+
+  slide.image = url
+  await saveSlide(slide)
+}
+
+async function clearSlidePhoto(slide) {
+  if (isHeroSlide(slide)) {
+    const target = heroPrimaryItem(slide)
+
+    if (target) {
+      target.image = ''
+      await saveItem(target)
+      return
+    }
+  }
+
   slide.image = ''
-  saveSlide(slide)
+  await saveSlide(slide)
 }
 
 function setHero(slide) {
@@ -1437,27 +1697,58 @@ async function addItem(slide) {
   }
 }
 
+function savedItemSnapshot(item) {
+  try {
+    const slidesRaw = savedSlides.value || {}
+
+    for (const rawSlide of Object.values(slidesRaw)) {
+      const slide = JSON.parse(rawSlide)
+      const savedItem = (slide.items || []).find(
+        entry => String(entry.id) === String(item?.id)
+      )
+
+      if (savedItem) return savedItem
+    }
+
+    return null
+  } catch {
+    return null
+  }
+}
+
+function itemImageChanged(item) {
+  const saved = savedItemSnapshot(item)
+
+  return !saved || saved.image !== item.image
+}
+
 async function saveItem(item) {
   const key = `item-${item.id}`
   savingKey.value = key
   error.value = ''
 
   try {
+    const payload = {
+      title: item.title,
+      text: item.text,
+      eyebrow: item.eyebrow,
+      slogan: item.slogan,
+      button_label: item.button_label,
+      button_url: item.button_url,
+      button2_label: item.button2_label,
+      button2_url: item.button2_url,
+      extra: item.extra
+    }
+
+    /* Не перезаписываем исходный путь фото нормализованным URL. */
+    if (itemImageChanged(item)) {
+      payload.image_path = item.image
+    }
+
     const data = await requestSaved(`/api/admin/home/items/${item.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: item.title,
-        text: item.text,
-        eyebrow: item.eyebrow,
-        slogan: item.slogan,
-        button_label: item.button_label,
-        button_url: item.button_url,
-        button2_label: item.button2_label,
-        button2_url: item.button2_url,
-        image_path: item.image,
-        extra: item.extra
-      })
+      body: JSON.stringify(payload)
     })
     setSlides(data.slides)
   } catch (exc) {
