@@ -851,6 +851,15 @@ function markSlidesSaved() {
   savedSlides.value = slidesSnapshot()
 }
 
+function markSlideSavedById(id, slide) {
+  if (savedSlides.value === null) savedSlides.value = {}
+  const next = { ...savedSlides.value }
+  const key = String(id)
+  if (slide) next[key] = JSON.stringify(slide)
+  else delete next[key]
+  savedSlides.value = next
+}
+
 function markGeoSettingsSaved() {
   savedGeoSettings.value = JSON.stringify(geo.value.settings)
 }
@@ -928,9 +937,56 @@ const dirty = computed(() => {
   return false
 })
 
-function setSlides(list) {
-  slides.value = list || []
-  markSlidesSaved()
+function isSlideDirtyById(id) {
+  if (savedSlides.value === null) return false
+  const local = (slides.value || []).find(
+    item => String(item.id) === String(id)
+  )
+  if (!local) return false
+  return savedSlides.value[String(id)] !== JSON.stringify(local)
+}
+
+/*
+ * Обновить слайды ответом сервера.
+ * - preserveDirty=false: полный сброс (загрузка/явное обновление).
+ * - preserveDirty=true: сохранить несохранённые локальные правки в других
+ *   слайдах; forceCleanIds — id слайдов, чью серверную версию принять
+ *   (только что сохранённые).
+ */
+function setSlides(list, { preserveDirty = false, forceCleanIds = [] } = {}) {
+  const server = list || []
+
+  if (!preserveDirty || savedSlides.value === null) {
+    slides.value = server
+    markSlidesSaved()
+    return
+  }
+
+  const force = new Set(forceCleanIds.map(String))
+  const localById = new Map(
+    (slides.value || []).map(item => [String(item.id), item])
+  )
+  const merged = server.map(srv => {
+    const id = String(srv.id)
+    if (force.has(id)) return srv
+    const local = localById.get(id)
+    if (!local) return srv
+    return isSlideDirtyById(id) ? local : srv
+  })
+
+  slides.value = merged
+
+  const next = {}
+  for (const srv of server) {
+    const id = String(srv.id)
+    if (force.has(id) || !localById.has(id) || !isSlideDirtyById(id)) {
+      const accepted = merged.find(item => String(item.id) === id) || srv
+      next[id] = JSON.stringify(accepted)
+    } else {
+      next[id] = savedSlides.value[id]
+    }
+  }
+  savedSlides.value = next
 }
 
 /*
@@ -1501,10 +1557,16 @@ async function addSlide() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: 'Новый слайд', text: '' })
     })
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true })
   } catch (exc) {
     error.value = String(exc)
   }
+}
+
+function findServerSlide(data, slideId) {
+  return (
+    (data?.slides || []).find(s => String(s.id) === String(slideId)) || null
+  )
 }
 
 async function patchSlide(slide, payload, key) {
@@ -1517,7 +1579,99 @@ async function patchSlide(slide, payload, key) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
-    setSlides(data.slides)
+    const serverSlide = findServerSlide(data, slide.id)
+    if (serverSlide) {
+      // Обновить только верхнеуровневые поля слайда из ответа сервера,
+      // сохранив локальные несохранённые правки в карточках/кнопках.
+      const local = (slides.value || []).find(
+        s => String(s.id) === String(slide.id)
+      )
+      if (local) {
+        for (const [k, v] of Object.entries(serverSlide)) {
+          if (k === 'items' || k === 'buttons') continue
+          local[k] = v
+        }
+      }
+      // Обновить снимок сохранённого состояния для этого слайда:
+      // берём серверный слайд как базу, но сохраняем снимки вложенных
+      // items/buttons из предыдущего снимка, если локально они ещё dirty.
+      const prevSaved =
+        parseJsonObject(savedSlides.value?.[String(slide.id)]) || {}
+      const nextSaved = {
+        ...serverSlide,
+        items: serverSlide.items || prevSaved.items || [],
+        buttons: serverSlide.buttons || prevSaved.buttons || []
+      }
+      // если вложенные элементы локально dirty — оставляем их старый saved snapshot
+      if (local) {
+        nextSaved.items = (serverSlide.items || []).map(srvItem => {
+          const localItem = (local.items || []).find(
+            i => String(i.id) === String(srvItem.id)
+          )
+          const prevItem = (prevSaved.items || []).find(
+            i => String(i.id) === String(srvItem.id)
+          )
+          if (
+            localItem &&
+            prevItem &&
+            JSON.stringify(localItem) !== JSON.stringify(prevItem)
+          ) {
+            return prevItem // local dirty - keep old saved baseline
+          }
+          return srvItem
+        })
+        nextSaved.buttons = (serverSlide.buttons || []).map(srvBtn => {
+          const localBtn = (local.buttons || []).find(
+            b => String(b.id) === String(srvBtn.id)
+          )
+          const prevBtn = (prevSaved.buttons || []).find(
+            b => String(b.id) === String(srvBtn.id)
+          )
+          if (
+            localBtn &&
+            prevBtn &&
+            JSON.stringify(localBtn) !== JSON.stringify(prevBtn)
+          ) {
+            return prevBtn
+          }
+          return srvBtn
+        })
+        // Также принять серверные items/buttons в local для тех, что не dirty
+        local.items = (serverSlide.items || []).map(srvItem => {
+          const localItem = (local.items || []).find(
+            i => String(i.id) === String(srvItem.id)
+          )
+          const prevItem = (prevSaved.items || []).find(
+            i => String(i.id) === String(srvItem.id)
+          )
+          if (
+            localItem &&
+            prevItem &&
+            JSON.stringify(localItem) !== JSON.stringify(prevItem)
+          )
+            return localItem
+          return srvItem
+        })
+        local.buttons = (serverSlide.buttons || []).map(srvBtn => {
+          const localBtn = (local.buttons || []).find(
+            b => String(b.id) === String(srvBtn.id)
+          )
+          const prevBtn = (prevSaved.buttons || []).find(
+            b => String(b.id) === String(srvBtn.id)
+          )
+          if (
+            localBtn &&
+            prevBtn &&
+            JSON.stringify(localBtn) !== JSON.stringify(prevBtn)
+          )
+            return localBtn
+          return srvBtn
+        })
+      }
+      markSlideSavedById(slide.id, nextSaved)
+    } else {
+      setSlides(data.slides, { preserveDirty: true, forceCleanIds: [slide.id] })
+    }
   } catch (exc) {
     error.value = String(exc)
   } finally {
@@ -1634,7 +1788,7 @@ async function moveSlide(slide, delta) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids })
     })
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true })
   } catch (exc) {
     error.value = `Не удалось изменить порядок слайдов: ${exc}`
   }
@@ -1658,7 +1812,7 @@ async function moveItem(slide, item, delta) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slide_id: slide.id, ids })
     })
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true })
   } catch (exc) {
     error.value = `Не удалось изменить порядок карточек: ${exc}`
   }
@@ -1675,7 +1829,7 @@ async function removeSlide(slide) {
     const data = await requestSaved(`/api/admin/home/slides/${slide.id}`, {
       method: 'DELETE'
     })
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true })
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1691,7 +1845,7 @@ async function addItem(slide) {
         body: JSON.stringify({ title: 'Новая карточка', text: '' })
       }
     )
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true, forceCleanIds: [slide.id] })
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1750,7 +1904,40 @@ async function saveItem(item) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
-    setSlides(data.slides)
+    const serverSlide = findServerSlide(data, item.slide_id)
+    const serverItem = (serverSlide?.items || []).find(
+      i => String(i.id) === String(item.id)
+    )
+    const localSlide = (slides.value || []).find(
+      sl => String(sl.id) === String(item.slide_id)
+    )
+    if (localSlide && serverItem) {
+      const idx = (localSlide.items || []).findIndex(
+        i => String(i.id) === String(item.id)
+      )
+      if (idx >= 0) localSlide.items[idx] = serverItem
+      // Обновить snapshot только для этой карточки, сохранив dirty в других.
+      const prevSaved =
+        parseJsonObject(savedSlides.value?.[String(localSlide.id)]) ||
+        JSON.parse(JSON.stringify(localSlide))
+      const nextSaved = { ...prevSaved }
+      nextSaved.items = (localSlide.items || []).map(it => {
+        if (String(it.id) === String(item.id)) return serverItem
+        const prev = (prevSaved.items || []).find(
+          p => String(p.id) === String(it.id)
+        )
+        const localIt = it
+        if (prev && JSON.stringify(localIt) !== JSON.stringify(prev))
+          return prev // keep dirty baseline
+        return prev || JSON.parse(JSON.stringify(it))
+      })
+      markSlideSavedById(localSlide.id, nextSaved)
+    } else {
+      setSlides(data.slides, {
+        preserveDirty: true,
+        forceCleanIds: [item.slide_id]
+      })
+    }
   } catch (exc) {
     error.value = String(exc)
   } finally {
@@ -1770,7 +1957,7 @@ async function removeItem(slide, item) {
     const data = await requestSaved(`/api/admin/home/items/${item.id}`, {
       method: 'DELETE'
     })
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true, forceCleanIds: [slide.id] })
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1800,7 +1987,7 @@ async function addSlideButton(slide) {
         })
       }
     )
-    setSlides(data.slides)
+    setSlides(data.slides, { preserveDirty: true, forceCleanIds: [slide.id] })
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1822,7 +2009,10 @@ async function addItemButton(item) {
         })
       }
     )
-    setSlides(data.slides)
+    setSlides(data.slides, {
+      preserveDirty: true,
+      forceCleanIds: [item.slide_id]
+    })
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1842,7 +2032,20 @@ async function saveButton(btn) {
         variant: btn.variant
       })
     })
-    setSlides(data.slides)
+    // Кнопка принадлежит либо слайду, либо карточке; кнопка несёт slide_id/item_id.
+    const parentSlideId = btn.slide_id || null
+    // Если кнопка карточки — найдём slide_id по карточке.
+    let forceId = parentSlideId
+    if (!forceId && btn.item_id) {
+      const owner = (slides.value || []).find(sl =>
+        (sl.items || []).some(it => String(it.id) === String(btn.item_id))
+      )
+      forceId = owner?.id || null
+    }
+    setSlides(data.slides, {
+      preserveDirty: true,
+      forceCleanIds: forceId ? [forceId] : []
+    })
   } catch (exc) {
     error.value = String(exc)
   } finally {
@@ -1857,7 +2060,18 @@ async function removeButton(btn) {
     const data = await requestSaved(`/api/admin/home/buttons/${btn.id}`, {
       method: 'DELETE'
     })
-    setSlides(data.slides)
+    const parentSlideId = btn.slide_id || null
+    let forceId = parentSlideId
+    if (!forceId && btn.item_id) {
+      const owner = (slides.value || []).find(sl =>
+        (sl.items || []).some(it => String(it.id) === String(btn.item_id))
+      )
+      forceId = owner?.id || null
+    }
+    setSlides(data.slides, {
+      preserveDirty: true,
+      forceCleanIds: forceId ? [forceId] : []
+    })
   } catch (exc) {
     error.value = String(exc)
   }
