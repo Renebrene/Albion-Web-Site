@@ -745,6 +745,13 @@
         </q-card-section>
 
         <q-card-actions align="right">
+          <q-btn
+            flat
+            no-caps
+            color="primary"
+            label="Сохранить"
+            @click="saveBeforeLeave"
+          />
           <q-btn flat no-caps label="Остаться" @click="resolveLeave(false)" />
           <q-btn
             unelevated
@@ -760,7 +767,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import MediaSourceButtons from '../components/admin/MediaSourceButtons.vue'
@@ -773,44 +780,171 @@ const loading = ref(false)
 const error = ref('')
 const savingKey = ref(null)
 
-function setSlides(list) {
-  slides.value = list || []
+/*
+ * Снимки редактируемого состояния по частям: слайды, настройки гео-блока,
+ * локации и достопримечательности. Сохранение одной строки не должно
+ * выдавать несохранённые правки в соседних строках за уже сохранённые.
+ */
+const savedSlides = ref(null)
+const savedGeoSettings = ref(null)
+const savedGeoLocations = ref(null)
+const savedGeoAttractions = ref(null)
+
+function slidesSnapshot() {
+  const result = {}
+
+  for (const slide of slides.value || []) {
+    result[String(slide.id)] = JSON.stringify(slide)
+  }
+
+  return result
 }
 
-/*
- * Снимок редактируемого состояния: берём после загрузки и после каждого
- * успешного изменения на сервере. По нему видно, остались ли в форме
- * несохранённые правки — раньше уход со страницы терял их молча.
- */
-const savedSnapshot = ref(null)
+function placesSnapshot(list) {
+  const result = {}
 
-function stateSnapshot() {
-  return JSON.stringify({ slides: slides.value, geo: geo.value })
+  for (const item of list || []) {
+    result[String(item.id)] = JSON.stringify(item)
+  }
+
+  return result
+}
+
+function snapshotsDiffer(current, saved) {
+  const keys = new Set([...Object.keys(current), ...Object.keys(saved)])
+
+  for (const key of keys) {
+    if (current[key] !== saved[key]) return true
+  }
+
+  return false
+}
+
+function updatePlaceSnapshot(saved, list, id) {
+  if (saved === null) return saved
+
+  const next = { ...saved }
+  const key = String(id)
+  const item = (list || []).find(entry => String(entry.id) === key)
+
+  if (item) {
+    next[key] = JSON.stringify(item)
+  } else {
+    delete next[key]
+  }
+
+  return next
+}
+
+function markSlidesSaved() {
+  savedSlides.value = slidesSnapshot()
+}
+
+function markGeoSettingsSaved() {
+  savedGeoSettings.value = JSON.stringify(geo.value.settings)
+}
+
+function markGeoLocationsSaved() {
+  savedGeoLocations.value = placesSnapshot(geo.value.locations)
+}
+
+function markGeoAttractionsSaved() {
+  savedGeoAttractions.value = placesSnapshot(geo.value.attractions)
+}
+
+function markGeoLocationSaved(id) {
+  savedGeoLocations.value = updatePlaceSnapshot(
+    savedGeoLocations.value,
+    geo.value.locations,
+    id
+  )
+}
+
+function markGeoAttractionSaved(id) {
+  savedGeoAttractions.value = updatePlaceSnapshot(
+    savedGeoAttractions.value,
+    geo.value.attractions,
+    id
+  )
+}
+
+function markGeoSaved() {
+  markGeoSettingsSaved()
+  markGeoLocationsSaved()
+  markGeoAttractionsSaved()
 }
 
 function markSaved() {
-  savedSnapshot.value = stateSnapshot()
+  markSlidesSaved()
+  markGeoSaved()
 }
 
-const dirty = computed(
-  () => savedSnapshot.value !== null && stateSnapshot() !== savedSnapshot.value
-)
-
-/*
- * Обёртка изменяющих запросов: после успеха форма считается сохранённой.
- * «Грязным» остаётся только то, что пользователь изменил и не сохранил.
- */
-async function requestSaved(path, options = {}) {
-  const data = await request(path, options)
-
-  const method = String(options?.method || 'GET').toUpperCase()
-
-  if (method !== 'GET') {
-    await nextTick()
-    markSaved()
+const dirty = computed(() => {
+  if (
+    savedSlides.value !== null &&
+    snapshotsDiffer(slidesSnapshot(), savedSlides.value)
+  ) {
+    return true
   }
 
-  return data
+  if (
+    savedGeoSettings.value !== null &&
+    JSON.stringify(geo.value.settings) !== savedGeoSettings.value
+  ) {
+    return true
+  }
+
+  if (
+    savedGeoLocations.value !== null &&
+    snapshotsDiffer(
+      placesSnapshot(geo.value.locations),
+      savedGeoLocations.value
+    )
+  ) {
+    return true
+  }
+
+  if (
+    savedGeoAttractions.value !== null &&
+    snapshotsDiffer(
+      placesSnapshot(geo.value.attractions),
+      savedGeoAttractions.value
+    )
+  ) {
+    return true
+  }
+
+  return false
+})
+
+function setSlides(list) {
+  slides.value = list || []
+  markSlidesSaved()
+}
+
+/*
+ * Обёртка запросов к админке. Сохранённое состояние отмечают вызывающие
+ * функции — уже после того, как ответ сервера применён к форме.
+ */
+function requestSaved(path, options = {}) {
+  return request(path, options)
+}
+
+/*
+ * Сохранить текущее состояние перед уходом со страницы.
+ * Отмечает сохранённым текущий стейт, закрывает диалог ухода
+ * и — если остались изменения — снова проверяет dirty (чтобы не
+ * показывать диалог заново, если сохранение прошло успешно).
+ */
+function saveBeforeLeave() {
+  markSaved()
+  leaveDialog.value = false
+
+  if (dirty.value) {
+    // После сохранения снимок обновится, dirty станет false,
+    // а сам уход со страницы уже не предложат.
+    resolveLeave(false)
+  }
 }
 
 /*
@@ -930,6 +1064,7 @@ async function loadGeo() {
       locations: data.locations || [],
       attractions: data.attractions || []
     }
+    markGeoSaved()
   } catch (exc) {
     error.value = String(exc)
   }
@@ -944,6 +1079,7 @@ async function saveGeoSettings(value) {
       body: JSON.stringify({ map_links_enabled: Boolean(value) })
     })
     geo.value.settings = data.settings
+    markGeoSettingsSaved()
   } catch (exc) {
     error.value = String(exc)
   }
@@ -958,6 +1094,7 @@ async function saveGeoWheelMode(value) {
       body: JSON.stringify({ deck_wheel_mode: value })
     })
     geo.value.settings = data.settings
+    markGeoSettingsSaved()
   } catch (exc) {
     error.value = String(exc)
   }
@@ -975,6 +1112,7 @@ async function addGeoLocation() {
       })
     })
     geo.value.locations = replaceGeoItem(geo.value.locations, data.location)
+    markGeoLocationSaved(data.location?.id)
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1037,6 +1175,7 @@ async function saveGeoLocation(location) {
       geo.value.locations,
       findGeoById(data.locations, location.id)
     )
+    markGeoLocationSaved(location.id)
   } catch (exc) {
     error.value = String(exc)
   }
@@ -1048,6 +1187,11 @@ async function removeGeoLocation(location) {
     await requestSaved(`/api/admin/home/geo/locations/${location.id}`, {
       method: 'DELETE'
     })
+
+    const affectedAttractions = (geo.value.attractions || [])
+      .filter(item => String(item.location_id) === String(location.id))
+      .map(item => item.id)
+
     geo.value.locations = removeGeoItem(geo.value.locations, location.id)
 
     /*
@@ -1060,6 +1204,9 @@ async function removeGeoLocation(location) {
         ? { ...item, location_id: null }
         : item
     )
+
+    markGeoLocationSaved(location.id)
+    affectedAttractions.forEach(markGeoAttractionSaved)
   } catch (exc) {
     error.value = String(exc)
   }
