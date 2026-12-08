@@ -69,6 +69,10 @@ JOIN surfaces s ON s.construction_id = c.id
 WHERE c.is_active = TRUE
   AND s.is_active = TRUE
   AND s.location IS NOT NULL
+  AND s.location && ST_Expand(
+      ST_SetSRID(ST_MakePoint(%(lng)s, %(lat)s), 4326),
+      (%(radius_m)s / 111320.0 * 2.0 + 0.001)
+  )
   AND ST_DWithin(
       s.location::geography,
       ST_SetSRID(ST_MakePoint(%(lng)s, %(lat)s), 4326)::geography,
@@ -132,6 +136,10 @@ JOIN surfaces s ON s.construction_id = c.id
 WHERE c.is_active = TRUE
   AND s.is_active = TRUE
   AND s.location IS NOT NULL
+  AND s.location && ST_Expand(
+      ST_SetSRID(ST_MakePoint(%(lng)s, %(lat)s), 4326),
+      (%(radius_m)s / 111320.0 * 2.0 + 0.001)
+  )
   AND ST_DWithin(
       s.location::geography,
       ST_SetSRID(ST_MakePoint(%(lng)s, %(lat)s), 4326)::geography,

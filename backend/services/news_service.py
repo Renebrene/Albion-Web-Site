@@ -79,7 +79,7 @@ def _news_item(row, media_rows):
     }
 
 
-def get_news():
+def get_news(limit: int | None = None):
     news_sql = """
         SELECT
             n.id,
@@ -153,6 +153,9 @@ def get_news():
         with conn.cursor() as cur:
             cur.execute(news_sql)
             news_rows = cur.fetchall()
+
+            if limit is not None:
+                news_rows = news_rows[: int(limit)]
 
             result = []
 

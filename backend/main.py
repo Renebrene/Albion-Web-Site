@@ -3,7 +3,7 @@ import time
 from datetime import date
 from collections import defaultdict, deque
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -601,8 +601,8 @@ def about():
 
 
 @app.get("/api/news")
-def news():
-    return get_news()
+def news(limit: int | None = Query(default=None, ge=1, le=500)):
+    return get_news(limit=limit)
 
 
 @app.get("/api/news/{slug}")

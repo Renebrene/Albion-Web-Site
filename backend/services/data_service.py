@@ -587,14 +587,29 @@ _CTE_PHYSICAL = (
 def get_constructions_stats() -> dict:
     """Сводка по рекламной сети: конструкции, стороны, поверхности, форматы.
 
-    конструкции/стороны — по физическим объектам (см. ``_PHYSICAL_KEY``);
-    поверхности — все строки-поверхности. Разбивка ``formats`` — число
-    ПОВЕРХНОСТЕЙ по формату, поэтому её сумма совпадает с ``surfaces`` и
-    со списком на странице «Возможности».
+    ВАЖНО — три РАЗНЫХ понятия «конструкция», не путать при сверке с count(*):
+
+    - ``constructions``: число ФИЗИЧЕСКИХ конструкций = ``COUNT(DISTINCT
+      (city_id, pkey))`` по ``_PHYSICAL_KEY`` (split-строки «…(в центр)/…(из
+      центра)» склеены; исключения км/поз/№/«конструкция N»/начало-середина-
+      конец; видеоэкран НЕ склеивается). Это НЕ ``SELECT count(*) FROM
+      constructions`` и НЕ ``len(GET /api/constructions)``.
+    - ``constructions_raw``: ``COUNT(*) FROM constructions WHERE is_active``
+      (сырые строки таблицы; все активные).
+    - ``surfaces``: ``COUNT(*) FROM surfaces WHERE is_active`` (строки-
+      поверхности; == длина списка ``GET /api/constructions``).
+
+    стороны — по физическим объектам; ``formats`` — число ПОВЕРХНОСТЕЙ по
+    формату, поэтому её сумма совпадает с ``surfaces``. Всё считается на каждый
+    запрос; ничего не пишется.
     """
     with get_connection() as conn:
         total = conn.execute(
             _CTE_PHYSICAL + "SELECT COUNT(DISTINCT (city_id, pkey)) FROM cc"
+        ).fetchone()[0]
+
+        constructions_raw = conn.execute(
+            "SELECT COUNT(*) FROM constructions WHERE is_active"
         ).fetchone()[0]
 
         surfaces = conn.execute(
@@ -615,6 +630,7 @@ def get_constructions_stats() -> dict:
 
     return {
         "constructions": total,
+        "constructions_raw": constructions_raw,
         "surfaces": surfaces,
         "sides": sides,
         "formats": [{"name": r[0], "count": r[1]} for r in rows],
