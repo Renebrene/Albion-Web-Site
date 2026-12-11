@@ -54,6 +54,19 @@
       >
         ⌕
       </button>
+
+      <button
+        v-if="hasValue"
+        type="button"
+        class="clear-button"
+        title="Очистить поле"
+        aria-label="Очистить поле"
+        :disabled="disabled"
+        @mousedown.prevent
+        @click="clearField"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
     </div>
 
     <div v-if="loading" class="search-hint" role="status">Ищем адрес…</div>
@@ -213,6 +226,8 @@ let blurTimer = null
 const activeIndex = ref(-1)
 const suggestionsRef = ref(null)
 
+const hasValue = computed(() => String(props.modelValue || '').length > 0)
+
 const activeSuggestion = computed(() =>
   activeIndex.value >= 0 ? suggestions.value[activeIndex.value] || null : null
 )
@@ -258,6 +273,11 @@ const showSuggestions = computed(
     canSuggest.value &&
     (suggestLoading.value || suggestError.value || suggestions.value.length > 0)
 )
+
+function clearField() {
+  clearSuggestions()
+  emit('update:modelValue', '')
+}
 
 function clearSuggestions() {
   suggestions.value = []
@@ -557,6 +577,50 @@ onBeforeUnmount(clearSuggestions)
 
 .search-card input::placeholder {
   color: #9aa5ac;
+}
+
+.search-card input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-card input[type='search']::-webkit-search-decoration {
+  display: none;
+}
+
+/* Своя кнопка очистки: крестик в кружочке в конце строки. */
+.clear-button {
+  flex: 0 0 auto;
+
+  width: 22px;
+  height: 22px;
+  padding: 0;
+
+  border: 1px solid rgba(23, 33, 43, 0.18);
+  border-radius: 50%;
+
+  background: rgba(23, 33, 43, 0.06);
+  color: #17212b;
+
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+
+  cursor: pointer;
+}
+
+.clear-button:hover {
+  background: rgba(23, 33, 43, 0.12);
+  border-color: rgba(23, 33, 43, 0.32);
+}
+
+.clear-button:focus-visible {
+  outline: 2px solid rgba(23, 33, 43, 0.32);
+  outline-offset: 2px;
+}
+
+.clear-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 /* Строка поиска выключена (например, в результатах чата). */
