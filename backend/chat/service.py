@@ -626,6 +626,44 @@ class ChatService:
 
         return set(distances), names, distances
 
+    def _simple_response(
+        self,
+        payload: ChatMessageRequest,
+        session: ChatSession,
+        *,
+        answer: str,
+        source: str = "rules",
+        answer_source: str | None = None,
+    ) -> ChatMessageResponse:
+        response = self._response(
+            session,
+            query=None,
+            answer=answer,
+            source=source,
+            answer_source=answer_source,
+        )
+        session.pending = None
+        self.store.save_state(session)
+
+        if payload.request_id is not None:
+            self.store.remember_response(
+                session,
+                payload.request_id,
+                response.model_dump(mode="json"),
+            )
+
+        try:
+            log_turn(
+                session_id=session.id,
+                chat_key=payload.chat_key,
+                question=payload.message,
+                answer=response.answer,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
+        return response
+
     def _message_locked(
         self,
         payload: ChatMessageRequest,
@@ -636,6 +674,65 @@ class ChatService:
         cached = self.store.response_for(session, payload.request_id)
         if cached is not None:
             return ChatMessageResponse.model_validate(cached)
+
+        # Пасхалка: обычная беседа с нейросетью вместо поиска конструкций.
+        if payload.mode == "conversation":
+            try:
+                answer = llm.conversation(payload.message).strip()
+                if not answer:
+                    raise ValueError("пустой ответ LLM")
+                return self._simple_response(
+                    payload,
+                    session,
+                    answer=answer,
+                    source="llm",
+                    answer_source="llm",
+                )
+            except Exception:  # noqa: BLE001
+                logger.exception("Не удалось получить ответ в режиме беседы")
+                if not llm.enabled():
+                    answer = (
+                        "Режим беседы включён, но LLM отключена на сервере. "
+                        "Проверьте настройки помощника."
+                    )
+                else:
+                    answer = (
+                        "Не удалось получить ответ нейросети. "
+                        "Попробуйте ещё раз."
+                    )
+                return self._simple_response(
+                    payload,
+                    session,
+                    answer=answer,
+                    source="fallback",
+                    answer_source="rules",
+                )
+
+        # Пасхалка: поиск по новостям, информации, техтребованиям и страницам.
+        if payload.mode == "site":
+            try:
+                from backend.services.site_search_service import search_site
+
+                answer = search_site(payload.message)
+                return self._simple_response(
+                    payload,
+                    session,
+                    answer=answer,
+                    source="rules",
+                    answer_source="rules",
+                )
+            except Exception:  # noqa: BLE001
+                logger.exception("Не удалось выполнить поиск по сайту")
+                return self._simple_response(
+                    payload,
+                    session,
+                    answer=(
+                        "Не удалось выполнить поиск по сайту. "
+                        "Попробуйте ещё раз."
+                    ),
+                    source="fallback",
+                    answer_source="rules",
+                )
 
         # Проверка триггера Roadrunner (ключевые слова "светофор", "дорога" и т.д.)
         from backend.chat.roadrunner_trigger import (

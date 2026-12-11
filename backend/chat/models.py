@@ -33,8 +33,8 @@ class ChatMessageRequest(BaseModel):
     context: ChatContext | None = None
     # Идентификатор чатика в интерфейсе (для журнала и группировки).
     chat_key: str | None = Field(default=None, max_length=64)
-    # Пасхалка: режим Roadrunner, в который чат вошёл после «светофор».
-    mode: Literal["default", "roadrunner"] | None = None
+    # Пасхалки/режимы чата: Roadrunner, обычная беседа, поиск по сайту.
+    mode: Literal["default", "roadrunner", "conversation", "site"] | None = None
 
     @field_validator("message")
     @classmethod

@@ -507,6 +507,35 @@ def _answer_cache_set(key: str, value: str) -> None:
         _ANSWER_CACHE[key] = (now, value)
 
 
+
+def conversation(question: str) -> str:
+    """Ordinary Russian conversation with an LLM (no construction search)."""
+    if not enabled():
+        raise ValueError("LLM отключена")
+
+    config = _stage_config("answer")
+    user_question = _redact(question) if config.provider != "ollama" else question
+
+    system = (
+        "Ты — дружелюбный AI-помощник. Отвечай по-русски, ясно и полезно. "
+        "Это обычная беседа: не ищи рекламные конструкции, не выдумывай "
+        "доступ к сайту, файлам, интернету или инструментам. "
+        "Не называй конкретную модель, компанию-разработчика или архитектуру. "
+        "Не говори, что ты человек. Если не знаешь ответа или нужных актуальных "
+        "данных, честно скажи об этом и предложи уточнение."
+    )
+
+    return _complete(
+        [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_question},
+        ],
+        stage="answer",
+        json_mode=False,
+        temperature=0.4,
+        num_predict=600,
+    ).strip()
+
 def answer(
     question: str,
     query: Any,

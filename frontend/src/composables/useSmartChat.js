@@ -53,8 +53,39 @@ function broadcastRoadrunnerScenario(payload) {
   }
 }
 
+function readChatMode(storageKey) {
+  try {
+    const saved = sessionStorage.getItem(storageKey)
+    return saved === 'conversation' || saved === 'site' ? saved : 'default'
+  } catch {
+    return 'default'
+  }
+}
+
+function chatModeCommand(text) {
+  const normalized = String(text || '')
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[.!?…]+$/g, '')
+    .trim()
+
+  if (normalized === 'беседа') return 'conversation'
+  if (normalized === 'сайт') return 'site'
+  if (
+    normalized === 'поиск' ||
+    normalized === 'конструкции' ||
+    normalized === 'поиск конструкций'
+  ) {
+    return 'default'
+  }
+
+  return null
+}
+
 function createStore(key) {
   const storageKey = `albion_smart_chat_v${STORAGE_VERSION}_${key}`
+  const chatModeStorageKey = `albion_chat_mode_${key}`
   const roadrunnerStorageKey = `albion_roadrunner_mode_${key}`
 
   const roadrunnerActive = ref(false)
@@ -118,6 +149,7 @@ function createStore(key) {
   }
 
   const sessionId = ref(null)
+  const chatMode = ref(readChatMode(chatModeStorageKey))
   const messages = ref([])
   const lastResponse = ref(null)
   const loading = ref(false)
@@ -250,6 +282,17 @@ function createStore(key) {
     }
   }
 
+  function setChatMode(mode) {
+    chatMode.value =
+      mode === 'conversation' || mode === 'site' ? mode : 'default'
+
+    try {
+      sessionStorage.setItem(chatModeStorageKey, chatMode.value)
+    } catch {
+      /* private browsing / disabled storage */
+    }
+  }
+
   restore()
   restoreRoadrunner()
 
@@ -267,7 +310,40 @@ function createStore(key) {
    */
   async function send(message, context = {}) {
     const text = String(message || '').trim()
-    if (!text || loading.value) return { status: 'ignored' }
+    if (!text) return { status: 'ignored' }
+
+    const commandMode = chatModeCommand(text)
+
+    if (commandMode !== null) {
+      let reply
+
+      if (commandMode === 'conversation') {
+        reply =
+          'Режим беседы включён. Спрашивайте что угодно — отвечает нейросеть. ' +
+          'Кодовое слово «сайт» включит поиск по сайту, «поиск» — поиск конструкций.'
+      } else if (commandMode === 'site') {
+        reply =
+          'Режим поиска по сайту включён. Ищу в новостях, информации, ' +
+          'технических требованиях, страницах и меню. ' +
+          'Кодовое слово «беседа» включит обычный режим.'
+      } else {
+        reply =
+          'Режим поиска конструкций включён. ' +
+          'Кодовое слово «беседа» — беседа, «сайт» — поиск по сайту.'
+      }
+
+      error.value = ''
+      setChatMode(commandMode)
+      setRoadrunnerMode(false)
+      messages.value.push({ role: 'user', text })
+      messages.value.push({ role: 'assistant', text: reply, pending: false })
+      lastResponse.value = { answer: reply }
+      persist()
+
+      return { status: 'ok', response: lastResponse.value }
+    }
+
+    if (loading.value) return { status: 'ignored' }
 
     const requestGeneration = generation
     const controller = new AbortController()
@@ -339,7 +415,7 @@ function createStore(key) {
       message: text,
       context,
       chat_key: key,
-      mode: roadrunnerActive.value ? 'roadrunner' : 'default'
+      mode: roadrunnerActive.value ? 'roadrunner' : chatMode.value
     }
 
     try {
@@ -508,11 +584,13 @@ function createStore(key) {
     error.value = ''
     loading.value = false
     setRoadrunnerMode(false)
+    setChatMode('default')
     persist()
   }
 
   return {
     sessionId,
+    chatMode,
     messages,
     lastResponse,
     results: computed(() => lastResponse.value?.results?.items || []),
