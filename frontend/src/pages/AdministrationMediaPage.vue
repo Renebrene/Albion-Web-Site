@@ -2416,6 +2416,12 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+/* Ряд категорий внутри --wide не должен растягивать страницу:
+   строки категорий переносятся, а не образуют одну широкую линию. */
+.media-stats__item--wide {
+  flex-wrap: wrap;
+}
+
 .media-stats__label {
   margin-right: 2px;
   font-size: 11px;
