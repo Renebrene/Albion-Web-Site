@@ -155,6 +155,7 @@
                   type="file"
                   accept="image/*"
                   class="tl-file-input"
+                  aria-label="Загрузить изображение"
                   @change="onImageUpload($event, tab)"
                 />
                 <q-btn

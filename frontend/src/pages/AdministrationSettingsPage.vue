@@ -82,6 +82,7 @@
               <input
                 type="color"
                 class="color-swatch"
+                :aria-label="field.label"
                 :value="values[field.key]"
                 @input="values[field.key] = $event.target.value"
               />

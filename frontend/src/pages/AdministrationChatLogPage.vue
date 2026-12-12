@@ -177,6 +177,7 @@
                 <input
                   ref="headCheckbox"
                   type="checkbox"
+                  aria-label="Выбрать все записи на странице"
                   :checked="allPageSelected"
                   @change="toggleAllPage($event.target.checked)"
                 />
@@ -195,6 +196,7 @@
               <td class="col-check">
                 <input
                   type="checkbox"
+                  :aria-label="`Выбрать запись от ${formatDate(item.created_at)}`"
                   :checked="item.selected"
                   @change="toggleItem(item, $event.target.checked)"
                 />
