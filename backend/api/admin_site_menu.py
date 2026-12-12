@@ -37,9 +37,20 @@ def admin_update_menu(
     try:
         return {
             "success": True,
+            # Секция не передана (None) — не трогаем её. Пустой список
+            # означает осознанную очистку секции, а не «пропустить»:
+            # прежняя замена None -> [] сносила все пункты секции.
             **svc.update_menu_items(
-                main=[i.model_dump() for i in (payload.main or [])],
-                footer=[i.model_dump() for i in (payload.footer or [])],
+                main=(
+                    [i.model_dump() for i in payload.main]
+                    if payload.main is not None
+                    else None
+                ),
+                footer=(
+                    [i.model_dump() for i in payload.footer]
+                    if payload.footer is not None
+                    else None
+                ),
             ),
         }
     except ValueError as exc:
