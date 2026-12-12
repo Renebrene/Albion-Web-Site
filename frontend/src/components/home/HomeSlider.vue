@@ -1239,4 +1239,11 @@ onBeforeUnmount(() => {
     max-height: 62vh;
   }
 }
+/* Без плавных переходов слайдов/карусели (как в e2c5583). */
+@media (prefers-reduced-motion: reduce) {
+  .slides-track,
+  .hero-v1-track {
+    transition: none;
+  }
+}
 </style>

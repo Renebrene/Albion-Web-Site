@@ -1108,6 +1108,9 @@ defineExpose({ move, reset })
   .geo-modal {
     transition: none;
   }
+  .geo-fan-card {
+    transition: none;
+  }
 }
 @media (max-width: 760px) {
   .geo-layout {
