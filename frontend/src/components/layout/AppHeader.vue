@@ -106,7 +106,7 @@
         rel="noopener noreferrer"
         class="social vk"
         title="ВКонтакте"
-        aria-label="ВКонтакте"
+        aria-label="VK — ВКонтакте"
       >
         VK
       </a>
@@ -117,7 +117,7 @@
         rel="noopener noreferrer"
         class="social ok"
         title="Одноклассники"
-        aria-label="Одноклассники"
+        aria-label="OK — Одноклассники"
       >
         OK
       </a>

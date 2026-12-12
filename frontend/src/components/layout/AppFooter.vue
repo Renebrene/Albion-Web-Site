@@ -92,7 +92,7 @@ onMounted(async () => {
 }
 
 .footer-brand {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.75);
 
   font-size: 12px;
   font-weight: 800;

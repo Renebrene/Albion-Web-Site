@@ -1155,16 +1155,29 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin-top: 12px;
 }
+/* Хит-зона 24×24, видимая точка 9px — цели касания не должны быть 9px. */
 .hero-dot {
-  width: 9px;
-  height: 9px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: transparent;
   cursor: pointer;
 }
-.hero-dot.is-active {
+.hero-dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transition: background 0.15s ease;
+}
+.hero-dot.is-active::after {
   background: #fff;
 }
 .slide-btn--ghost {
@@ -1182,16 +1195,29 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
 }
+/* Хит-зона 24×24, видимая точка 10px — цели касания не должны быть 10px. */
 .v-dot {
-  width: 10px;
-  height: 10px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: transparent;
   cursor: pointer;
 }
-.v-dot.is-active {
+.v-dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transition: background 0.15s ease;
+}
+.v-dot.is-active::after {
   background: #fff;
 }
 .to-top {
