@@ -58,8 +58,16 @@ def get_search_v2_service() -> SearchV2Service:
     return _service
 
 
+# Без явного limit поиск отдавал весь каталог одним ответом
+# (1567 записей, ~3 МБ JSON). Дефолт ограничивает выдачу, точное
+# число совпадений по-прежнему видно в meta.total.
+DEFAULT_SEARCH_LIMIT = 100
+
+
 @router.post("/v2", response_model=SearchV2Response)
 def search_v2(payload: SearchV2Request) -> SearchV2Response:
+    if payload.limit is None:
+        payload.limit = DEFAULT_SEARCH_LIMIT
     query = payload.to_search_query()
 
     if payload.location_mode == "relaxed":

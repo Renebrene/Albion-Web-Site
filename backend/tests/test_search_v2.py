@@ -687,3 +687,35 @@ def test_chat_returns_friendly_fallback_for_unrecognized_request(monkeypatch):
     assert response.pending is False
     assert "Не удалось распознать запрос" in response.answer
     assert response.results.count == 0
+
+
+def test_v2_endpoint_default_limit(monkeypatch):
+    """Без limit эндпоинт не отдаёт весь каталог: применяется дефолт."""
+
+    from backend.api import search_v2 as v2_api
+
+    captured = {}
+
+    class FakeService:
+        def search(self, query, strict=True):
+            captured["limit"] = query.limit
+            return [], {
+                "version": "v2",
+                "catalog_version": "test",
+                "total": 1567,
+                "took_ms": 0.1,
+                "resolved": {},
+                "warnings": [],
+            }
+
+    monkeypatch.setattr(v2_api, "get_search_v2_service", lambda: FakeService())
+
+    response = v2_api.search_v2(v2_api.SearchV2Request())
+    assert captured["limit"] == v2_api.DEFAULT_SEARCH_LIMIT == 100
+    assert response.total == 1567
+
+    v2_api.search_v2(v2_api.SearchV2Request(limit=None))
+    assert captured["limit"] == 100
+
+    v2_api.search_v2(v2_api.SearchV2Request(limit=5))
+    assert captured["limit"] == 5
