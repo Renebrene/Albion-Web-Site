@@ -122,7 +122,8 @@
                 stroke-linejoin="round"
               >
                 <path
-                  v-for="(path, pathIndex) in presetIcon(item.icon).paths"
+                  v-for="(path, pathIndex) in presetIcon(item.icon)?.paths ||
+                  []"
                   :key="pathIndex"
                   :d="path"
                 />
@@ -432,6 +433,11 @@ const PRESET_ICONS = [
     paths: ['M3 3h18v18H3z', 'M3 16l5-5 4 4 3-3 6 6', 'M8.5 9.5h.01']
   },
   {
+    key: 'movie',
+    label: 'Баннер',
+    paths: ['M3 5h18v14H3z', 'M10 9.5l5 2.5-5 2.5z']
+  },
+  {
     key: 'home',
     label: 'Главная',
     paths: ['M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 21v-7h6v7']
@@ -503,9 +509,11 @@ function presetIcon(key) {
   return PRESET_ICONS.find(preset => preset.key === key) || null
 }
 
-// Значок — картинка из медиатеки (URL), если это не ключ из набора.
+// Значок — картинка из медиатеки (URL/путь), если это не ключ из набора.
+// Ключ без пресета (устаревший/битый) картинкой не считаем, иначе получится
+// <img src="movie">: рендерим пустой SVG-список путей, а не падаем.
 function isMediaIcon(key) {
-  return Boolean(key) && !presetIcon(key)
+  return Boolean(key) && !presetIcon(key) && /^(?:https?:\/\/|\/)/.test(key)
 }
 
 /* Текущее состояние плиток; порядок массива = порядок на странице. */
