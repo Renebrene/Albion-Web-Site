@@ -84,3 +84,20 @@ def test_admin_banner_default_returns_standalone_html():
 
 def test_unknown_api_path_returns_404():
     assert client.get("/api/definitely-not-here").status_code == 404
+
+
+@requires_db
+@pytest.mark.parametrize("path", ["/api/home", "/api/info", "/api/news"])
+def test_public_json_supports_etag_revalidation(path: str):
+    response = client.get(path)
+
+    assert response.status_code == 200, (path, response.status_code)
+    etag = response.headers.get("etag", "")
+    assert etag.startswith('"') and etag.endswith('"')
+    cache_control = response.headers.get("cache-control", "")
+    assert "public" in cache_control and "max-age=30" in cache_control
+    assert "no-store" not in cache_control
+
+    revalidated = client.get(path, headers={"if-none-match": etag})
+    assert revalidated.status_code == 304
+    assert revalidated.content == b""

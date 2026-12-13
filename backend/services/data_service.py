@@ -537,6 +537,40 @@ def get_data_json() -> "tuple[bytes, str]":
     return body, etag
 
 
+def etag_response(request, content, *, max_age=30, extra_headers=None):
+    """JSON-ответ с ETag: повторная проверка свежести — 304 вместо тела.
+
+    ETag считается из сериализованного тела (sha1), поэтому после любых
+    изменений в админке/БД хэш меняется сам — устаревший кэш невозможен,
+    в отличие от голого max-age. ``request`` — запрос с заголовками
+    (нужен только If-None-Match).
+    """
+    from fastapi.responses import Response
+
+    body = json.dumps(
+        content,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    etag = '"' + hashlib.sha1(body).hexdigest() + '"'
+
+    headers = {
+        "ETag": etag,
+        "Cache-Control": f"public, max-age={max_age}",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+
+    return Response(
+        content=body,
+        media_type="application/json",
+        headers=headers,
+    )
+
+
 def invalidate_data_cache() -> None:
     """Сбросить кэш /api/constructions (вызывается после импорта/правок).
 

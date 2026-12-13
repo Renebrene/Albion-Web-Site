@@ -11,6 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from backend.services.data_service import (
     PROJECT_DIR,
+    etag_response,
     get_base_stats,
     get_data_json,
 )
@@ -217,19 +218,18 @@ from backend.services.home_service import (
 
 
 @app.get("/api/home")
-def home_content():
+def home_content(request: Request):
     """Слайды главной страницы (вертикальные + карточки верхнего слайда).
 
-    Статистика направлений (форматы/конструкции) считается из базы на каждый
-    запрос, поэтому кэш браузера/прокси запрещаем — после обновления базы
-    конструкций цифры сразу актуальны.
+    Статистика направлений считается из базы на каждый запрос, поэтому
+    вместо no-store — ETag-ревалидация: ETag считается из тела ответа и
+    меняется сам при любых изменениях, после max-age браузер переспрашивает
+    и получает 304, если ничего не изменилось.
     """
-    return JSONResponse(
-        content=get_home(),
-        headers={
-            "Cache-Control": "no-store",
-            "Access-Control-Allow-Origin": "*",
-        },
+    return etag_response(
+        request,
+        get_home(),
+        extra_headers={"Access-Control-Allow-Origin": "*"},
     )
 
 
@@ -601,17 +601,17 @@ def about():
 
 
 @app.get("/api/news")
-def news(limit: int | None = Query(default=None, ge=1, le=500)):
-    return get_news(limit=limit)
+def news(request: Request, limit: int | None = Query(default=None, ge=1, le=500)):
+    return etag_response(request, get_news(limit=limit))
 
 
 @app.get("/api/news/{slug}")
-def news_item(slug: str):
+def news_item(request: Request, slug: str):
     result = get_news_item(slug)
     if result is None:
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="News not found")
-    return result
+    return etag_response(request, result)
 
 
 @app.get("/api/pages/{slug}")

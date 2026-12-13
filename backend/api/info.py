@@ -7,13 +7,13 @@
     app.include_router(admin_info_router)
     app.include_router(public_info_router)
 """
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from backend.services import info_service as svc
 from backend.services.auth_api import require_admin
-from backend.services.data_service import get_connection
+from backend.services.data_service import etag_response, get_connection
 
 
 router = APIRouter(
@@ -38,16 +38,14 @@ class TabsSavePayload(BaseModel):
 
 
 @public_router.get("/info")
-def public_info():
+def public_info(request: Request):
     """Активные закладки страницы «Информация».
 
-    no-store: содержимое меняется из админки, и браузер не должен отдавать
-    закэшированный ответ со старым набором городов/описаний.
+    ETag-ревалидация вместо no-store: содержимое меняется из админки, но
+    ETag считается из тела ответа — после правок хэш другой, и браузер
+    получит свежий ответ, а не закэшированный.
     """
-    return JSONResponse(
-        content=svc.get_public_info(),
-        headers={"Cache-Control": "no-store"},
-    )
+    return etag_response(request, svc.get_public_info())
 
 
 # ---------------------------------------------------------------- admin
