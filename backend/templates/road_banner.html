@@ -139,93 +139,511 @@
   записывает изменения обратно в код. Баннер применяет значения при
   запуске. Формат элемента: { value, label, min, max, step, unit, type }.
 -->
-<script type="application/json" id="banner-settings">
-{
-  "cameraPreset": { "value": "iso", "label": "Ракурс", "group": "camera", "type": "select", "options": [
-    { "value": "iso", "label": "Изометрия" },
-    { "value": "platformer", "label": "Платформер" },
-    { "value": "top", "label": "Сверху" },
-    { "value": "front", "label": "Фронт" },
-    { "value": "street", "label": "Угол улицы" },
-    { "value": "stop", "label": "Остановка" }
-  ] },
-  "tilt": { "value": 32, "label": "Азимут/наклон", "group": "camera", "min": 5, "max": 85, "step": 1, "unit": "°" },
-  "rotation": { "value": 38, "label": "Поворот камеры", "group": "camera", "min": -180, "max": 180, "step": 1, "unit": "°" },
-  "scale": { "value": 1, "label": "Зум камеры", "group": "camera", "min": 0.5, "max": 2, "step": 0.05, "unit": "×" },
-  "shadows": { "value": true, "label": "Тени-подложки", "group": "camera", "type": "boolean" },
-  "grid": { "value": false, "label": "Сетка-направляющая", "group": "camera", "type": "boolean" },
-  "quality": { "value": "eco", "label": "Качество", "group": "camera", "type": "select", "options": [
-    { "value": "eco", "label": "Эко" },
-    { "value": "balanced", "label": "Баланс" },
-    { "value": "max", "label": "Макс" }
-  ] },
-
-  "paused": { "value": false, "label": "Пауза", "group": "flow", "type": "boolean" },
-  "speedFactor": { "value": 1, "label": "Скорость", "group": "flow", "min": 0.2, "max": 2, "step": 0.05, "unit": "×" },
-  "flowDensity": { "value": 1, "label": "Поток", "group": "flow", "min": 0.5, "max": 3, "step": 0.05, "unit": "×" },
-  "buses": { "value": true, "label": "Автобусы", "group": "flow", "type": "boolean" },
-  "trafficMin": { "value": 0.55, "label": "Плотность трафика, мин", "group": "flow", "min": 0.2, "max": 1, "step": 0.05, "unit": "×" },
-  "trafficMax": { "value": 1.9, "label": "Плотность трафика, макс", "group": "flow", "min": 1, "max": 3, "step": 0.05, "unit": "×" },
-  "trafficChangeMin": { "value": 5, "label": "Смена плотности, мин", "group": "flow", "min": 1, "max": 60, "step": 1, "unit": "с" },
-  "trafficChangeMax": { "value": 12, "label": "Смена плотности, макс", "group": "flow", "min": 2, "max": 120, "step": 1, "unit": "с" },
-  "carMin": { "value": 6, "label": "Машин, мин", "group": "flow", "min": 1, "max": 14, "step": 1 },
-  "carMax": { "value": 13, "label": "Машин, макс", "group": "flow", "min": 1, "max": 14, "step": 1 },
-  "pedMin": { "value": 1, "label": "Пешеходов, мин", "group": "flow", "min": 0, "max": 8, "step": 1 },
-  "pedMax": { "value": 5, "label": "Пешеходов, макс", "group": "flow", "min": 0, "max": 8, "step": 1 },
-  "countChangeMin": { "value": 6, "label": "Смена количества, мин", "group": "flow", "min": 1, "max": 60, "step": 1, "unit": "с" },
-  "countChangeMax": { "value": 14, "label": "Смена количества, макс", "group": "flow", "min": 2, "max": 120, "step": 1, "unit": "с" },
-  "speedWave": { "value": 0.35, "label": "Амплитуда скорости", "group": "flow", "min": 0, "max": 0.8, "step": 0.05, "unit": "×" },
-  "speedWavePeriod": { "value": 19.6, "label": "Период волны скорости", "group": "flow", "min": 4, "max": 60, "step": 0.5, "unit": "с" },
-
-  "weatherPreset": { "value": "auto", "label": "Погода", "group": "weather", "type": "select", "options": [
-    { "value": "auto", "label": "Реальная" },
-    { "value": "clear", "label": "Ясно" },
-    { "value": "snow", "label": "Снег" },
-    { "value": "rain", "label": "Дождь" },
-    { "value": "storm", "label": "Гроза" },
-    { "value": "night", "label": "Ночь" }
-  ] },
-  "precipitation": { "value": 0, "label": "Осадки", "group": "weather", "min": 0, "max": 1, "step": 0.05, "unit": "%" },
-  "wind": { "value": 0.25, "label": "Ветер", "group": "weather", "min": 0, "max": 2, "step": 0.05, "unit": "×" },
-  "lightning": { "value": 0, "label": "Частота молний", "group": "weather", "min": 0, "max": 2, "step": 0.05, "unit": "×" },
-  "fog": { "value": 0, "label": "Туман", "group": "weather", "min": 0, "max": 1, "step": 0.05 },
-  "brightness": { "value": 1, "label": "Яркость света", "group": "weather", "min": 0.4, "max": 1.6, "step": 0.05, "unit": "×" },
-
-  "holidayPreset": { "value": "none", "label": "Праздник", "group": "holidays", "type": "select", "options": [
-    { "value": "none", "label": "Без праздника" },
-    { "value": "new-year", "label": "Новый год" },
-    { "value": "women-day", "label": "8 Марта" },
-    { "value": "defenders-day", "label": "23 февраля" },
-    { "value": "valentines-day", "label": "14 февраля" },
-    { "value": "victory-day", "label": "9 Мая" },
-    { "value": "russia-day", "label": "День России" },
-    { "value": "custom", "label": "Свой набор" }
-  ] },
-  "decorDensity": { "value": 1, "label": "Плотность декора", "group": "holidays", "min": 0, "max": 2, "step": 0.05, "unit": "×" },
-  "decorSize": { "value": 1, "label": "Размер декора", "group": "holidays", "min": 0.5, "max": 2, "step": 0.05, "unit": "×" },
-  "decorGlow": { "value": 1, "label": "Свечение", "group": "holidays", "min": 0, "max": 2, "step": 0.05, "unit": "×" },
-  "decoTrees": { "value": false, "label": "Ёлки", "group": "holidays", "type": "boolean" },
-  "decoSnowfall": { "value": false, "label": "Снегопад", "group": "holidays", "type": "boolean" },
-  "decoSnowman": { "value": false, "label": "Снеговик", "group": "holidays", "type": "boolean" },
-  "decoFlowers": { "value": false, "label": "Цветы и лепестки", "group": "holidays", "type": "boolean" },
-  "decoFlags": { "value": false, "label": "Флаги", "group": "holidays", "type": "boolean" },
-  "decoGarlands": { "value": false, "label": "Гирлянды", "group": "holidays", "type": "boolean" },
-  "decoStars": { "value": false, "label": "Звёзды", "group": "holidays", "type": "boolean" },
-  "decoHearts": { "value": false, "label": "Парочка с сердечком", "group": "holidays", "type": "boolean" },
-  "decoSnowdrifts": { "value": false, "label": "Сугробы", "group": "holidays", "type": "boolean" },
-  "decoSleigh": { "value": false, "label": "Упряжка оленей", "group": "holidays", "type": "boolean" },
-
-  "mode": { "value": "default", "label": "Режим", "group": "sync", "type": "select", "options": [
-    { "value": "default", "label": "По умолчанию" },
-    { "value": "custom", "label": "Произвольный" }
-  ] },
-  "syncWeather": { "value": true, "label": "Реальная погода", "group": "sync", "type": "boolean" },
-  "syncTime": { "value": true, "label": "Время суток по часам", "group": "sync", "type": "boolean" },
-  "syncTraffic": { "value": true, "label": "Пробки Яндекса", "group": "sync", "type": "boolean" },
-  "syncHolidays": { "value": true, "label": "Праздники по дате", "group": "sync", "type": "boolean" },
-  "dayNightPeriod": { "value": 48, "label": "Цикл день/ночь", "group": "sync", "min": 10, "max": 180, "step": 1, "unit": "с" }
-}
-</script>
+<script type="application/json" id="banner-settings">{
+  "cameraPreset": {
+    "value": "iso",
+    "label": "Ракурс",
+    "group": "camera",
+    "type": "select",
+    "options": [
+      {
+        "value": "iso",
+        "label": "Изометрия"
+      },
+      {
+        "value": "platformer",
+        "label": "Платформер"
+      },
+      {
+        "value": "top",
+        "label": "Сверху"
+      },
+      {
+        "value": "front",
+        "label": "Фронт"
+      },
+      {
+        "value": "street",
+        "label": "Угол улицы"
+      },
+      {
+        "value": "stop",
+        "label": "Остановка"
+      }
+    ]
+  },
+  "tilt": {
+    "value": 18,
+    "label": "Азимут/наклон",
+    "group": "camera",
+    "min": 5,
+    "max": 85,
+    "step": 1,
+    "unit": "°",
+    "type": "number"
+  },
+  "rotation": {
+    "value": 19,
+    "label": "Поворот камеры",
+    "group": "camera",
+    "min": -180,
+    "max": 180,
+    "step": 1,
+    "unit": "°",
+    "type": "number"
+  },
+  "scale": {
+    "value": 1.35,
+    "label": "Зум камеры",
+    "group": "camera",
+    "min": 0.5,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "shadows": {
+    "value": true,
+    "label": "Тени-подложки",
+    "group": "camera",
+    "type": "boolean"
+  },
+  "grid": {
+    "value": false,
+    "label": "Сетка-направляющая",
+    "group": "camera",
+    "type": "boolean"
+  },
+  "quality": {
+    "value": "eco",
+    "label": "Качество",
+    "group": "camera",
+    "type": "select",
+    "options": [
+      {
+        "value": "eco",
+        "label": "Эко"
+      },
+      {
+        "value": "balanced",
+        "label": "Баланс"
+      },
+      {
+        "value": "max",
+        "label": "Макс"
+      }
+    ]
+  },
+  "paused": {
+    "value": false,
+    "label": "Пауза",
+    "group": "flow",
+    "type": "boolean"
+  },
+  "speedFactor": {
+    "value": 1,
+    "label": "Скорость",
+    "group": "flow",
+    "min": 0.2,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "flowDensity": {
+    "value": 1,
+    "label": "Поток",
+    "group": "flow",
+    "min": 0.5,
+    "max": 3,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "buses": {
+    "value": true,
+    "label": "Автобусы",
+    "group": "flow",
+    "type": "boolean"
+  },
+  "trafficMin": {
+    "value": 0.55,
+    "label": "Плотность трафика, мин",
+    "group": "flow",
+    "min": 0.2,
+    "max": 1,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "trafficMax": {
+    "value": 1.9,
+    "label": "Плотность трафика, макс",
+    "group": "flow",
+    "min": 1,
+    "max": 3,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "trafficChangeMin": {
+    "value": 5,
+    "label": "Смена плотности, мин",
+    "group": "flow",
+    "min": 1,
+    "max": 60,
+    "step": 1,
+    "unit": "с",
+    "type": "number"
+  },
+  "trafficChangeMax": {
+    "value": 12,
+    "label": "Смена плотности, макс",
+    "group": "flow",
+    "min": 2,
+    "max": 120,
+    "step": 1,
+    "unit": "с",
+    "type": "number"
+  },
+  "carMin": {
+    "value": 6,
+    "label": "Машин, мин",
+    "group": "flow",
+    "min": 1,
+    "max": 14,
+    "step": 1,
+    "type": "number"
+  },
+  "carMax": {
+    "value": 13,
+    "label": "Машин, макс",
+    "group": "flow",
+    "min": 1,
+    "max": 14,
+    "step": 1,
+    "type": "number"
+  },
+  "pedMin": {
+    "value": 1,
+    "label": "Пешеходов, мин",
+    "group": "flow",
+    "min": 0,
+    "max": 8,
+    "step": 1,
+    "type": "number"
+  },
+  "pedMax": {
+    "value": 5,
+    "label": "Пешеходов, макс",
+    "group": "flow",
+    "min": 0,
+    "max": 8,
+    "step": 1,
+    "type": "number"
+  },
+  "countChangeMin": {
+    "value": 6,
+    "label": "Смена количества, мин",
+    "group": "flow",
+    "min": 1,
+    "max": 60,
+    "step": 1,
+    "unit": "с",
+    "type": "number"
+  },
+  "countChangeMax": {
+    "value": 14,
+    "label": "Смена количества, макс",
+    "group": "flow",
+    "min": 2,
+    "max": 120,
+    "step": 1,
+    "unit": "с",
+    "type": "number"
+  },
+  "speedWave": {
+    "value": 0.35,
+    "label": "Амплитуда скорости",
+    "group": "flow",
+    "min": 0,
+    "max": 0.8,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "speedWavePeriod": {
+    "value": 19.6,
+    "label": "Период волны скорости",
+    "group": "flow",
+    "min": 4,
+    "max": 60,
+    "step": 0.5,
+    "unit": "с",
+    "type": "number"
+  },
+  "weatherPreset": {
+    "value": "auto",
+    "label": "Погода",
+    "group": "weather",
+    "type": "select",
+    "options": [
+      {
+        "value": "auto",
+        "label": "Реальная"
+      },
+      {
+        "value": "clear",
+        "label": "Ясно"
+      },
+      {
+        "value": "snow",
+        "label": "Снег"
+      },
+      {
+        "value": "rain",
+        "label": "Дождь"
+      },
+      {
+        "value": "storm",
+        "label": "Гроза"
+      },
+      {
+        "value": "night",
+        "label": "Ночь"
+      }
+    ]
+  },
+  "precipitation": {
+    "value": 0,
+    "label": "Осадки",
+    "group": "weather",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "unit": "%",
+    "type": "number"
+  },
+  "wind": {
+    "value": 0.25,
+    "label": "Ветер",
+    "group": "weather",
+    "min": 0,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "lightning": {
+    "value": 0,
+    "label": "Частота молний",
+    "group": "weather",
+    "min": 0,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "fog": {
+    "value": 0,
+    "label": "Туман",
+    "group": "weather",
+    "min": 0,
+    "max": 1,
+    "step": 0.05,
+    "type": "number"
+  },
+  "brightness": {
+    "value": 1,
+    "label": "Яркость света",
+    "group": "weather",
+    "min": 0.4,
+    "max": 1.6,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "holidayPreset": {
+    "value": "none",
+    "label": "Праздник",
+    "group": "holidays",
+    "type": "select",
+    "options": [
+      {
+        "value": "none",
+        "label": "Без праздника"
+      },
+      {
+        "value": "new-year",
+        "label": "Новый год"
+      },
+      {
+        "value": "women-day",
+        "label": "8 Марта"
+      },
+      {
+        "value": "victory-day",
+        "label": "9 Мая"
+      },
+      {
+        "value": "russia-day",
+        "label": "День России"
+      },
+      {
+        "value": "custom",
+        "label": "Свой набор"
+      },
+      {
+        "value": "defenders-day",
+        "label": "23 февраля"
+      },
+      {
+        "value": "valentines-day",
+        "label": "14 февраля"
+      }
+    ]
+  },
+  "decorDensity": {
+    "value": 1,
+    "label": "Плотность декора",
+    "group": "holidays",
+    "min": 0,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "decorSize": {
+    "value": 1,
+    "label": "Размер декора",
+    "group": "holidays",
+    "min": 0.5,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "decorGlow": {
+    "value": 1,
+    "label": "Свечение",
+    "group": "holidays",
+    "min": 0,
+    "max": 2,
+    "step": 0.05,
+    "unit": "×",
+    "type": "number"
+  },
+  "decoTrees": {
+    "value": false,
+    "label": "Ёлки",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoSnowfall": {
+    "value": false,
+    "label": "Снегопад",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoSnowman": {
+    "value": false,
+    "label": "Снеговик",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoFlowers": {
+    "value": false,
+    "label": "Цветы и лепестки",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoFlags": {
+    "value": false,
+    "label": "Флаги",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoGarlands": {
+    "value": false,
+    "label": "Гирлянды",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoStars": {
+    "value": false,
+    "label": "Звёзды",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "mode": {
+    "value": "custom",
+    "label": "Режим",
+    "group": "sync",
+    "type": "select",
+    "options": [
+      {
+        "value": "default",
+        "label": "По умолчанию"
+      },
+      {
+        "value": "custom",
+        "label": "Произвольный"
+      }
+    ]
+  },
+  "syncWeather": {
+    "value": true,
+    "label": "Реальная погода",
+    "group": "sync",
+    "type": "boolean"
+  },
+  "syncTime": {
+    "value": true,
+    "label": "Время суток по часам",
+    "group": "sync",
+    "type": "boolean"
+  },
+  "syncTraffic": {
+    "value": true,
+    "label": "Пробки Яндекса",
+    "group": "sync",
+    "type": "boolean"
+  },
+  "syncHolidays": {
+    "value": true,
+    "label": "Праздники по дате",
+    "group": "sync",
+    "type": "boolean"
+  },
+  "dayNightPeriod": {
+    "value": 48,
+    "label": "Цикл день/ночь",
+    "group": "sync",
+    "min": 10,
+    "max": 180,
+    "step": 1,
+    "unit": "с",
+    "type": "number"
+  },
+  "decoHearts": {
+    "value": false,
+    "label": "Парочка с сердечком",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoSnowdrifts": {
+    "value": false,
+    "label": "Сугробы",
+    "group": "holidays",
+    "type": "boolean"
+  },
+  "decoSleigh": {
+    "value": false,
+    "label": "Упряжка оленей",
+    "group": "holidays",
+    "type": "boolean"
+  }
+}</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
