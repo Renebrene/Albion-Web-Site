@@ -9,16 +9,18 @@
   Контекстный менеджер psycopg3 **коммитит при выходе без исключения** —
   отдельный `commit()` обычно не нужен.
 - Схема меняется **идемпотентными миграциями** в `backend/migrations/`
-  (запускаются отдельно, не в каждом worker'е).
+  (запускаются отдельно, не в каждом worker'е). Реестр применённых миграций
+  ведёт `scripts/migrate.py` (таблица `schema_migrations`).
 - Медиа/архивы хранятся на диске (`storage/`, `archive/`), в БД — метаданные.
 
 Регенерация: `.venv/bin/python scripts/gen_db_doc.py`.
 
-> Всего таблиц: 57, представлений: 2.
+> Всего таблиц: 62, представлений: 4.
 > 🔑 — колонка первичного ключа.
 
 ## Расширения
 
+- `pg_stat_statements` 1.10
 - `pgcrypto` 1.3
 - `plpgsql` 1.0
 - `postgis` 3.4.2
@@ -120,6 +122,8 @@
 | revoked_at | timestamp with time zone | да |  |
 | ip_address | inet | да |  |
 | user_agent | text | да |  |
+| csrf_token | text | да |  |
+| last_seen | timestamp with time zone | да |  |
 
 ### admin_users
 
@@ -246,6 +250,20 @@
 | card_path | text | да |  |
 | thumb_path | text | да |  |
 | original_name | text | да |  |
+| created_at | timestamp with time zone | нет | `now()` |
+| updated_at | timestamp with time zone | нет | `now()` |
+
+### construction_month_overrides
+
+| Колонка | Тип | NULL | По умолчанию |
+|---|---|---|---|
+| 🔑 id | bigint | нет | `nextval('construction_month_overrides_id_seq'::regclass)` |
+| import_id | bigint | нет |  |
+| surface_hash | text | нет |  |
+| year | integer | нет |  |
+| month | integer | нет |  |
+| price | text | да |  |
+| status | text | да |  |
 | created_at | timestamp with time zone | нет | `now()` |
 | updated_at | timestamp with time zone | нет | `now()` |
 
@@ -501,6 +519,14 @@
 | button2_url | text | нет | `''::text` |
 | extra | text | нет | `''::text` |
 
+### home_slide_previews
+
+| Колонка | Тип | NULL | По умолчанию |
+|---|---|---|---|
+| 🔑 slide_id | bigint | нет |  |
+| code | text | нет |  |
+| updated_at | timestamp with time zone | нет | `now()` |
+
 ### home_slides
 
 | Колонка | Тип | NULL | По умолчанию |
@@ -517,6 +543,10 @@
 | created_at | timestamp with time zone | нет | `now()` |
 | updated_at | timestamp with time zone | нет | `now()` |
 | kind | text | нет | `'text'::text` |
+| code | text | нет | `''::text` |
+| banner_tilt | integer | нет | `32` |
+| banner_rotation | integer | нет | `38` |
+| banner_scale | double precision | нет | `1` |
 
 ### info_tabs
 
@@ -549,6 +579,9 @@
 | updated_at | timestamp with time zone | нет | `now()` |
 | category_id | ARRAY | да |  |
 | preview_path | text | да |  |
+| storage_backend | text | нет | `'local'::text` |
+| external_url | text | да |  |
+| external_key | text | да |  |
 
 ### media_categories
 
@@ -590,6 +623,9 @@
 | height | integer | нет |  |
 | created_at | timestamp with time zone | нет | `now()` |
 | updated_at | timestamp with time zone | нет | `now()` |
+| storage_backend | text | нет | `'local'::text` |
+| external_url | text | да |  |
+| external_key | text | да |  |
 
 ### news
 
@@ -709,6 +745,33 @@
 | menu_order | integer | нет | `0` |
 | parent_id | bigint | да |  |
 | template | text | нет | `'standard'::text` |
+
+### roadrunner_scenarios
+
+| Колонка | Тип | NULL | По умолчанию |
+|---|---|---|---|
+| 🔑 id | bigint | нет | `nextval('roadrunner_scenarios_id_seq'::regclass)` |
+| name | text | нет | `''::text` |
+| description | text | нет | `''::text` |
+| scenario_data | jsonb | нет |  |
+| created_at | timestamp with time zone | нет | `now()` |
+| updated_at | timestamp with time zone | нет | `now()` |
+| author | text | нет | `'system'::text` |
+
+### roadrunner_settings
+
+| Колонка | Тип | NULL | По умолчанию |
+|---|---|---|---|
+| 🔑 key | text | нет |  |
+| settings | jsonb | нет |  |
+
+### schema_migrations
+
+| Колонка | Тип | NULL | По умолчанию |
+|---|---|---|---|
+| 🔑 name | text | нет |  |
+| checksum | text | нет | `''::text` |
+| applied_at | timestamp with time zone | нет | `now()` |
 
 ### settings_presets
 
@@ -869,3 +932,5 @@
 
 - `geography_columns`
 - `geometry_columns`
+- `pg_stat_statements`
+- `pg_stat_statements_info`
