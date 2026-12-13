@@ -229,7 +229,8 @@ def search_site(query: str, *, limit: int = 10) -> str:
                 "url": "/",
             })
 
-        # Меню сайта
+        # Меню сайта. Пункты с заглушечным URL («#» / пустой) в выдачу не
+        # берём: ссылка никуда не ведёт, такой результат — мусор.
         for title, url in conn.execute(
             """
             SELECT label, url
@@ -238,12 +239,15 @@ def search_site(query: str, *, limit: int = 10) -> str:
             ORDER BY sort_order, id
             """
         ).fetchall():
+            clean_url = _plain(url)
+            if clean_url in ("", "#"):
+                continue
             docs.append({
                 "section": "Меню сайта",
                 "title": _plain(title),
                 "content": _plain(url),
                 "excerpt": "",
-                "url": _plain(url) or "/",
+                "url": clean_url,
             })
 
     return _format_answer(query, docs, limit=limit)

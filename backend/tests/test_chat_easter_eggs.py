@@ -5,7 +5,7 @@ from backend.chat import llm
 from backend.chat.models import ChatMessageRequest
 from backend.chat.service import ChatService
 from backend.chat.store import ChatStore
-from backend.services.site_search_service import _format_answer
+from backend.services.site_search_service import _format_answer, search_site
 
 
 def _service(monkeypatch) -> ChatService:
@@ -87,3 +87,46 @@ def test_site_search_format_prefers_matching_document():
     )
     assert "Акции" not in answer
     assert "/informaciya?tab=36" in answer
+
+
+class _FakeCursor:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def fetchall(self):
+        return self._rows
+
+
+class _FakeConnection:
+    """Фейковое соединение: все разделы пусты, кроме меню сайта."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql):
+        if "FROM site_menu_items" in sql:
+            return _FakeCursor([
+                ("Юридическая информация", "#"),
+                ("Карта сайта", "#"),
+                ("Пустой пункт", ""),
+                ("Контакты", "/kontakty"),
+            ])
+        return _FakeCursor([])
+
+
+def test_site_search_skips_dead_menu_urls(monkeypatch):
+    monkeypatch.setattr(
+        "backend.services.site_search_service.get_connection",
+        lambda: _FakeConnection(),
+    )
+
+    dead = search_site("Юридическая информация")
+    assert "Юридическая информация" not in dead
+    assert "ничего не нашлось" in dead
+
+    live = search_site("Контакты")
+    assert "/kontakty" in live
+    assert "\n#\n" not in live
