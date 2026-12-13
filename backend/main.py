@@ -1,5 +1,6 @@
 import os
 import time
+from contextlib import asynccontextmanager
 from datetime import date
 from collections import defaultdict, deque
 
@@ -68,9 +69,20 @@ from backend.services.auth_api import (
 )
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Авто-бекап сайта раз в 7 дней (безопасно при нескольких worker'ах —
+    # защищено advisory-блокировкой в site_backup_service).
+    from backend.services.site_backup_service import start_scheduler
+
+    start_scheduler()
+    yield
+
+
 app = FastAPI(
     title="Albion API",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 from backend.api.admin_base import router as admin_base_router
@@ -189,16 +201,6 @@ app.include_router(admin_search_v2_router)
 from backend.api.geocoding import router as geocoding_router
 
 app.include_router(geocoding_router)
-
-
-from backend.services.site_backup_service import start_scheduler
-
-
-@app.on_event("startup")
-def _start_site_backup_scheduler():
-    # Авто-бекап сайта раз в 7 дней (безопасно при нескольких worker'ах —
-    # защищено advisory-блокировкой в site_backup_service).
-    start_scheduler()
 
 
 from backend.services.site_menu_service import get_public_menu
