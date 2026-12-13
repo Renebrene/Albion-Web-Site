@@ -1,5 +1,6 @@
 <template>
   <q-page class="advertising-page">
+    <h1 class="sr-only"> Рекламные конструкции на карте </h1>
     <div class="app">
       <FiltersSidebar
         v-if="workspaceMode !== 'point'"

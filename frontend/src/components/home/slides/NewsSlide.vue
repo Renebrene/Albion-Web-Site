@@ -1,5 +1,5 @@
 <template>
-  <h1 class="slide-title">{{ slide.title }}</h1>
+  <h2 class="slide-title">{{ slide.title }}</h2>
   <p v-if="slide.text" class="slide-text">{{ slide.text }}</p>
 
   <div class="news-grid">

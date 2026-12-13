@@ -203,6 +203,13 @@ const news = computed(() => {
   return normalizeNews(local)
 })
 
+/* Заголовок вкладки — по названию статьи, а не общий по разделу. */
+watch(news, value => {
+  if (value?.title) {
+    document.title = `${value.title} — рекламная сеть «Альбион»`
+  }
+})
+
 const media = computed(() => news.value?.media || [])
 
 const paragraphs = computed(() => {

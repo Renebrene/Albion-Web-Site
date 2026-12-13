@@ -1,5 +1,6 @@
 <template>
   <q-page class="info-page">
+    <h1 class="sr-only"> Информация </h1>
     <div class="info-shell">
       <nav v-if="tabs.length" class="info-tabs" role="tablist">
         <button

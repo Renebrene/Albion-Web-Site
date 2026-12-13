@@ -1,7 +1,7 @@
 <template>
   <div class="road-slide">
     <div class="road-slide-content">
-      <h1 class="road-slide-title">{{ slide.title }}</h1>
+      <h2 class="road-slide-title">{{ slide.title }}</h2>
       <p v-if="slide.text" class="road-slide-text">{{ slide.text }}</p>
     </div>
 

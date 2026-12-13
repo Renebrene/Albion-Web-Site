@@ -1,6 +1,7 @@
 <template>
   <q-page class="news-page">
     <div class="news-container">
+      <h1 class="sr-only"> Новости </h1>
       <!-- Заголовок и фильтры зафиксированы, лента новостей
            прокручивается под ними. -->
       <div class="news-sticky">

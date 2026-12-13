@@ -1,5 +1,8 @@
 <template>
   <q-page class="home-page">
+    <h1 class="sr-only">
+      Наружная реклама в Ростове-на-Дону — рекламная сеть «Альбион»
+    </h1>
     <HomeSlider />
   </q-page>
 </template>
