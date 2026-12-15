@@ -375,6 +375,70 @@ class ChatService:
         )
 
     @staticmethod
+    def _is_oktyabrsky_district_text(text: str) -> bool:
+        n = (text or "").lower().replace("ё", "е")
+        return bool(re.search(r"октябр\w*\s+район", n))
+
+    @staticmethod
+    def _oktyabrsky_disambiguated(text: str) -> bool:
+        n = (text or "").lower().replace("ё", "е")
+        # Уже указано, какой именно Октябрьский район.
+        if re.search(r"\bобласт", n):
+            return True
+        if re.search(r"\bростов", n):
+            return True
+        if "г.о." in n or "городск" in n:
+            return True
+        return False
+
+    @staticmethod
+    def _is_billboard_type(media_type: str | None) -> bool:
+        if not media_type:
+            return False
+        t = media_type.lower().replace("ё", "е")
+        return any(x in t for x in ("щит", "билборд", "стати"))
+
+    def _disambiguate_oktyabrsky(self, text: str, query: SearchQuery) -> dict | None:
+        """Уточнение для «Октябрьского района»: область vs Ростов-на-Дону."""
+        district = (query.district or "").lower().replace("ё", "е")
+        mentions = "октябр" in district or self._is_oktyabrsky_district_text(text)
+        if not mentions or not self._is_oktyabrsky_district_text(text):
+            return None
+        if self._oktyabrsky_disambiguated(text):
+            return None
+        # В БД «Октябрьский район» как город — это область; район Ростова
+        # отдельно не выделен. Для щитов спрашиваем, для остальных форматов —
+        # однозначно Ростов-на-Дону.
+        if query.media_type and not self._is_billboard_type(query.media_type):
+            return {
+                "clarify": False,
+                "query": replace(query, city="Ростов-на-Дону", district=None),
+                "note": "Показаны конструкции в Ростове-на-Дону (Октябрьский район).",
+            }
+        # Щит или тип не указан — уточняем.
+        return {
+            "clarify": True,
+            "query": query,
+            "text": (
+                "Уточните, пожалуйста: Октябрьский район Ростова-на-Дону "
+                "или Октябрьский район Ростовской области?"
+            ),
+        }
+
+    @staticmethod
+    def _resolve_oktyabrsky(text: str, query: SearchQuery) -> SearchQuery | None:
+        n = (text or "").lower().replace("ё", "е").strip()
+        rostov = bool(re.search(r"\bростов", n)) or "город" in n or "дон" in n
+        oblast = bool(re.search(r"\bобласт", n)) or "обл" in n or "регион" in n
+        if rostov and not oblast:
+            # Октябрьский район Ростова — отдельного district в БД нет.
+            return replace(query, city="Ростов-на-Дону", district=None)
+        if oblast and not rostov:
+            # Октябрьский район области — в БД это город ОКТЯБРЬСКИЙ РАЙОН.
+            return replace(query, city="ОКТЯБРЬСКИЙ РАЙОН", district="ОКТЯБРЬСКИЙ РАЙОН")
+        return None
+
+    @staticmethod
     def _clarification(query: SearchQuery, text: str) -> ChatClarification:
         return ChatClarification(
             type="media_type",
@@ -884,16 +948,53 @@ class ChatService:
                 return response
 
             if isinstance(session.pending, PendingSearchQuery):
-                try:
-                    query = session.pending.resolve(payload.message, self.dictionary)
+                if session.pending.clarification_type == "oktyabrsky_district":
+                    resolved = self._resolve_oktyabrsky(
+                        payload.message, session.pending.query
+                    )
+                    if resolved is None:
+                        # Ответ не распознан — повторяем вопрос.
+                        response = self._response(
+                            session,
+                            query=session.pending.query,
+                            answer=session.pending.clarification_text,
+                            source="rules",
+                            pending=True,
+                            clarification=ChatClarification(
+                                type="oktyabrsky_district",
+                                text=session.pending.clarification_text,
+                                options=[
+                                    ClarificationOption(value="ростов", label="Ростов-на-Дону (Октябрьский район)"),
+                                    ClarificationOption(value="область", label="Октябрьский район области"),
+                                ],
+                            ),
+                            warnings=warnings,
+                        )
+                        self.store.save_state(session)
+                        if payload.request_id is not None:
+                            self.store.remember_response(session, payload.request_id, response.model_dump(mode="json"))
+                        return response
+                    query = resolved
                     session.pending = None
-                except ValueError:
-                    (
-                        query,
-                        source,
-                        warnings,
-                        clarification_text,
-                    ) = self._parse(payload.message)
+                    if (query.city or "").lower().startswith("ростов"):
+                        warnings.append(
+                            "Показаны конструкции в Ростове-на-Дону (Октябрьский район)."
+                        )
+                    else:
+                        warnings.append(
+                            "Показаны конструкции в Октябрьском районе Ростовской области."
+                        )
+                else:
+                    try:
+                        query = session.pending.resolve(payload.message, self.dictionary)
+                        session.pending = None
+                    except ValueError:
+                        (
+                            query,
+                            source,
+                            warnings,
+                            clarification_text,
+                        ) = self._parse(payload.message)
             else:
                 (
                     query,
@@ -944,6 +1045,69 @@ class ChatService:
 
         if query.year is None:
             query.year = self._default_year()
+
+        # Неоднозначность «Октябрьский район»: есть Октябрьский район Ростова-на-Дону
+        # и Октябрьский район Ростовской области (в БД — отдельный город). Для щитов
+        # спрашиваем; для любого другого формата это однозначно Ростов.
+        if (
+            not isinstance(session.pending, PendingSearchQuery)
+            and query.city is None
+        ):
+            disambig = self._disambiguate_oktyabrsky(payload.message, query)
+            if disambig is not None:
+                if disambig.get("clarify"):
+                    session.pending = PendingSearchQuery(
+                        query=disambig["query"],
+                        clarification_type="oktyabrsky_district",
+                        clarification_text=disambig["text"],
+                    )
+                    response = self._response(
+                        session,
+                        query=disambig["query"],
+                        answer=disambig["text"],
+                        source=source,
+                        pending=True,
+                        clarification=ChatClarification(
+                            type="oktyabrsky_district",
+                            text=disambig["text"],
+                            options=[
+                                ClarificationOption(
+                                    value="ростов",
+                                    label="Ростов-на-Дону (Октябрьский район)",
+                                ),
+                                ClarificationOption(
+                                    value="область",
+                                    label="Октябрьский район области",
+                                ),
+                            ],
+                        ),
+                        warnings=warnings,
+                    )
+                else:
+                    # Однозначно Ростов: переписываем запрос.
+                    query = disambig["query"]
+                    warnings.append(disambig.get("note") or "")
+                    warnings = [w for w in warnings if w]
+                    response = None
+
+                if disambig.get("clarify"):
+                    self.store.save_state(session)
+                    if payload.request_id is not None:
+                        self.store.remember_response(
+                            session,
+                            payload.request_id,
+                            response.model_dump(mode="json"),
+                        )
+                    try:
+                        log_turn(
+                            session_id=session.id,
+                            chat_key=payload.chat_key,
+                            question=payload.message,
+                            answer=response.answer,
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
+                    return response
 
         # Вариант B: посёлок берётся из запроса, радиус задаётся на лету,
         # ничего не сохраняется. Место из текста НЕ должно ограничивать
