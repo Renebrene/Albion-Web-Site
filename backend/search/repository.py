@@ -469,7 +469,70 @@ class SitePostgreSQLSearchRepository:
 
             result.append(surface)
 
+        if not result and query_roots:
+            result = SitePostgreSQLSearchRepository._filter_surfaces_by_address_fuzzy(
+                surfaces, query_roots, query_numbers
+            )
+
         return result
+
+    @staticmethod
+    def _filter_surfaces_by_address_fuzzy(
+        surfaces: list[SurfaceRecord],
+        query_roots: set[str],
+        query_numbers: set[str],
+    ) -> list[SurfaceRecord]:
+        """Мягкий fallback: опечатки в названии улицы (Пужкина -> Пушкина)."""
+        from difflib import SequenceMatcher
+
+        GENERIC = {
+            "улиц", "ул", "проспект", "пр", "пркт", "бульвар", "бул", "переулок", "пер",
+            "площад", "пл", "шоссе", "шосс", "трасс", "проезд", "спуск", "тупик", "набережн",
+            "наб", "дорог", "км", "метр", "м",
+        }
+
+        def _is_generic(root: str) -> bool:
+            r = root.lower().strip()
+            return r in GENERIC or len(r) < 3
+
+        def _close(q: str, s: str) -> bool:
+            if q == s:
+                return True
+            prefix = 0
+            for a, b in zip(q, s):
+                if a != b:
+                    break
+                prefix += 1
+            if prefix >= 4 and abs(len(q) - len(s)) <= 2:
+                return True
+            return SequenceMatcher(None, q, s).ratio() >= 0.78
+
+        out: list[SurfaceRecord] = []
+        meaningful = [qr for qr in query_roots if not _is_generic(qr)]
+        roots_to_match = meaningful or list(query_roots)
+        for surface in surfaces:
+            surface_roots = {
+                str(v).strip().lower() for v in surface.street_roots if str(v).strip()
+            }
+            if not surface_roots:
+                continue
+            # каждый значимый корень запроса должен примерно совпасть с корнем поверхности
+            if not all(any(_close(qr, sr) for sr in surface_roots) for qr in roots_to_match):
+                continue
+            if query_numbers:
+                surface_numbers = {
+                    str(v).strip().lower() for v in surface.house_numbers if str(v).strip()
+                }
+                matched = True
+                for query_number in query_numbers:
+                    best = HouseNumberMatcher.best_match(query_number, list(surface_numbers))
+                    if best is None or best.score <= 0:
+                        matched = False
+                        break
+                if not matched:
+                    continue
+            out.append(surface)
+        return out
 
     # ------------------------------------------------------------------
     # Generic one-period search

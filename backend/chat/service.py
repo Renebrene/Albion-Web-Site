@@ -322,6 +322,14 @@ class ChatService:
                     query.period_mode = "ALL"
             if query is not None:
                 query = self._normalize_highway_query(normalized_text, query)
+                # Парсер иногда тянет хвост "в Ростове" в адрес, когда город уже распознан.
+                if query.address and query.city:
+                    m = re.search(r'\s+(?:в|на)\s+([а-яёa-z\-]+)\s*$', query.address, flags=re.I)
+                    if m:
+                        tail = m.group(1).lower().replace('ё','е')
+                        city_norm = query.city.lower().replace('ё','е')
+                        if len(tail) >= 4 and (city_norm.startswith(tail[:4]) or tail[:4] in city_norm):
+                            query = replace(query, address=query.address[:m.start()].strip())
         except ValueError as exc:
             warnings.append(str(exc))
 
