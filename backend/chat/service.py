@@ -20,6 +20,7 @@ from engine.search.postgresql_chat_engine import PendingSearchQuery
 from backend.chat import etiquette, llm
 from backend.chat.formatting import (
     actions_for,
+    catalog_link_suffix,
     compact_chat_item,
     format_answer,
     format_area_answer,
@@ -43,6 +44,7 @@ from backend.chat.store import ChatSession, ChatStore, chat_store
 from backend.search.bridge import AlbionSearchBridge
 from backend.search.spatial import find_surface_distances_near
 from backend.services.chat_log_service import log_turn
+from backend.services.data_service import get_connection
 from backend.services.data_service import get_connection
 from backend.services.settlement_search import search_settlements
 from backend.services.synonyms_service import (
@@ -112,6 +114,45 @@ class ChatService:
                 return int(candidate())
 
         return date.today().year
+
+    @staticmethod
+    def _canonical_catalog_values(query: SearchQuery) -> tuple[str | None, str | None]:
+        """Каноническое написание города/типа из БД для ссылки каталога.
+
+        Фильтр на странице каталога сравнивает значения точно, а парсер
+        отдаёт смешанный регистр («Новочеркасск» при БД «НОВОЧЕРКАССК»).
+        При любой ошибке возвращаем (None, None) — тогда используются
+        значения запроса как есть.
+        """
+        city = str(query.city or "").strip() or None
+        media_type = str(query.media_type or "").strip() or None
+        if media_type and "|" in media_type:
+            media_type = None
+
+        if not city and not media_type:
+            return None, None
+
+        try:
+            with get_connection() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                canonical_city = None
+                canonical_type = None
+                if city:
+                    row = conn.execute(
+                        "SELECT name FROM cities WHERE lower(name) = lower(%s) ORDER BY name LIMIT 1",
+                        (city,),
+                    ).fetchone()
+                    canonical_city = row[0] if row else None
+                if media_type:
+                    row = conn.execute(
+                        "SELECT DISTINCT type FROM surfaces WHERE lower(type) = lower(%s) ORDER BY type LIMIT 1",
+                        (media_type,),
+                    ).fetchone()
+                    canonical_type = row[0] if row else None
+                conn.rollback()
+            return canonical_city, canonical_type
+        except Exception:  # noqa: BLE001
+            return None, None
 
     def _session(self, session_id: UUID | None) -> ChatSession:
         if session_id is None:
@@ -1283,13 +1324,28 @@ class ChatService:
             total_count = len(items)
             display_items = items[:display_max]
 
-            answer = format_answer(query, display_items, total=total_count)
+            catalog_year = self._default_year()
+            catalog_city, catalog_media_type = self._canonical_catalog_values(query)
+            answer = format_answer(
+                query,
+                display_items,
+                total=total_count,
+                catalog_year=catalog_year,
+                catalog_city=catalog_city,
+                catalog_media_type=catalog_media_type,
+            )
             answer_source = "rules"
 
             if not items and suggestions:
                 answer = (
                     "По заданным условиям ничего не найдено. "
                     "Ниже — похожие варианты."
+                    + catalog_link_suffix(
+                        query,
+                        catalog_year=catalog_year,
+                        city=catalog_city,
+                        media_type=catalog_media_type,
+                    )
                 )
 
             llm_answer_max_items = int(

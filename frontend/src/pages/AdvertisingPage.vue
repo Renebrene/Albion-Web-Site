@@ -2867,8 +2867,11 @@ function applyFiltersFromUrl() {
     const allCitiesSelected = selectedCities.value.length >= cities.value.length
 
     if (requestedCities.length || !allCitiesSelected) {
+      const requestedLower = requestedCities.map(city => city.toLowerCase())
       const nextCities = requestedCities.length
-        ? cities.value.filter(city => requestedCities.includes(city))
+        ? cities.value.filter(city =>
+            requestedLower.includes(city.toLowerCase())
+          )
         : []
       const citiesChanged = !sameSelection(selectedCities.value, nextCities)
 
@@ -2892,8 +2895,9 @@ function applyFiltersFromUrl() {
     )
 
     if (requestedCities.length) {
+      const requestedLower = requestedCities.map(city => city.toLowerCase())
       stashedCities = cities.value.filter(city =>
-        requestedCities.includes(city)
+        requestedLower.includes(city.toLowerCase())
       )
       citiesStashed = stashedCities.length > 0
     }
@@ -2902,8 +2906,11 @@ function applyFiltersFromUrl() {
   const requestedTypes = queryValues(
     compactState ? source.types : route.query.type
   )
+  const requestedTypesLower = requestedTypes.map(type => type.toLowerCase())
   const matchedTypes = requestedTypes.length
-    ? types.value.filter(type => requestedTypes.includes(type))
+    ? types.value.filter(type =>
+        requestedTypesLower.includes(type.toLowerCase())
+      )
     : [...types.value]
   const nextTypes =
     requestedTypes.length && !matchedTypes.length

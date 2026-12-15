@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote, urlencode
 
 # Поля результата чата, которые реально использует интерфейс (карточки,
 # месяцы, портфель, просмотр фото). Полные объекты поиска содержат много
@@ -38,6 +39,75 @@ MONTH_NAMES = {
     12: "декабрь",
 }
 
+MONTH_NAMES_CAPITALIZED = {
+    number: name.capitalize() for number, name in MONTH_NAMES.items()
+}
+
+
+def catalog_url(
+    query: Any, *, catalog_year: int | None = None, city: str | None = None, media_type: str | None = None
+) -> str:
+    """Читаемая ссылка на отфильтрованный каталог по условиям запроса.
+
+    Параметры понимает страница /vozmozhnosti (?city=&type=&months=&address=).
+    Месяцы класть только для года каталога: фильтр каталога сравнивает лишь
+    название месяца, поэтому «январь 2027» превратился бы в январь каталога.
+    ``city``/``media_type`` позволяют подставить каноническое написание из БД
+    (фильтр каталога сравнивает значения точно).
+    """
+    params: list[tuple[str, str]] = []
+
+    city_value = city if city is not None else str(getattr(query, "city", "") or "")
+    district = str(getattr(query, "district", "") or "").strip()
+    address = str(getattr(query, "address", "") or "").strip()
+    media_value = media_type if media_type is not None else str(getattr(query, "media_type", "") or "")
+    city_value = city_value.strip()
+    media_value = media_value.strip()
+
+    if city_value:
+        params.append(("city", city_value))
+    elif district:
+        # Название района каталог ищет текстовым поиском (city/district/address).
+        params.append(("address", district))
+
+    if media_value and "|" not in media_value:
+        params.append(("type", media_value))
+
+    months = []
+    try:
+        months = list(query.get_months() or [])
+    except Exception:  # noqa: BLE001
+        months = []
+    single_month = getattr(query, "month", None)
+    if single_month and single_month not in months:
+        months = [single_month, *months]
+
+    if months:
+        query_year = getattr(query, "year", None)
+        if catalog_year is None or not query_year or int(query_year) == int(catalog_year):
+            for month in months:
+                name = MONTH_NAMES_CAPITALIZED.get(int(month))
+                if name:
+                    params.append(("months", name))
+            if len(months) > 1 and str(getattr(query, "period_mode", "")).upper() == "ALL":
+                params.append(("monthLogic", "AND"))
+
+    if address and city_value:
+        params.append(("address", address))
+
+    params.append(("mode", "list"))
+    return "/vozmozhnosti?" + urlencode(params, quote_via=quote)
+
+
+def catalog_link_suffix(
+    query: Any, *, catalog_year: int | None = None, city: str | None = None, media_type: str | None = None
+) -> str:
+    """Строка-ссылка для добавления в ответ при пустой выборке."""
+    return (
+        "\n\nСмотреть по этим условиям в каталоге: "
+        + catalog_url(query, catalog_year=catalog_year, city=city, media_type=media_type)
+    )
+
 
 def _period(query: Any) -> str:
     months = query.get_months()
@@ -48,7 +118,13 @@ def _period(query: Any) -> str:
 
 
 def format_answer(
-    query: Any, items: list[dict[str, Any]], *, total: int | None = None
+    query: Any,
+    items: list[dict[str, Any]],
+    *,
+    total: int | None = None,
+    catalog_year: int | None = None,
+    catalog_city: str | None = None,
+    catalog_media_type: str | None = None,
 ) -> str:
     count = len(items) if total is None else total
     subject = query.media_type or "рекламных конструкций"
@@ -95,8 +171,12 @@ def format_answer(
             return (
                 f"По адресу {query.address} ничего не найдено. "
                 "Проверьте написание улицы/номера или попробуйте без номера дома."
+                + catalog_link_suffix(query, catalog_year=catalog_year, city=catalog_city, media_type=catalog_media_type)
             )
-        return f"По заданным условиям ничего не найдено за {_period(query)}."
+        return (
+            f"По заданным условиям ничего не найдено за {_period(query)}."
+            + catalog_link_suffix(query, catalog_year=catalog_year, city=catalog_city, media_type=catalog_media_type)
+        )
 
     return f"Найдено {count} {subject} за {_period(query)}."
 
