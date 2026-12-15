@@ -435,8 +435,10 @@ class ChatService:
         # check SearchQuery has no constraints and returns the whole catalog.
         if meaningful(clean):
             try:
+                llm_query = self._query_from_llm(text, clean)
+                llm_query = self._normalize_highway_query(normalized_text, llm_query)
                 return (
-                    self._query_from_llm(text, clean),
+                    llm_query,
                     "llm",
                     warnings,
                     None,
