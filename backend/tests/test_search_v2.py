@@ -685,7 +685,8 @@ def test_chat_returns_friendly_fallback_for_unrecognized_request(monkeypatch):
     response = service.message(ChatMessageRequest(message="непонятный запрос"))
 
     assert response.pending is False
-    assert "Не удалось распознать запрос" in response.answer
+    assert "Не совсем понял запрос" in response.answer
+    assert "ищу рекламные конструкции" in response.answer
     assert response.results.count == 0
 
 

@@ -17,7 +17,7 @@ from engine.query.parser import QueryParser
 from engine.query.query import SearchQuery
 from engine.search.postgresql_chat_engine import PendingSearchQuery
 
-from backend.chat import llm
+from backend.chat import etiquette, llm
 from backend.chat.formatting import (
     actions_for,
     compact_chat_item,
@@ -677,6 +677,18 @@ class ChatService:
 
         # Пасхалка: обычная беседа с нейросетью вместо поиска конструкций.
         if payload.mode == "conversation":
+            # Приветствия/вежливость — сами; остальную «беседу» оставляем LLM.
+            smalltalk_reply = etiquette.smalltalk(
+                payload.message, steer_chitchat=False
+            )
+            if smalltalk_reply is not None:
+                return self._simple_response(
+                    payload,
+                    session,
+                    answer=smalltalk_reply,
+                    source="rules",
+                    answer_source="rules",
+                )
             try:
                 answer = llm.conversation(payload.message).strip()
                 if not answer:
@@ -710,6 +722,15 @@ class ChatService:
 
         # Пасхалка: поиск по новостям, информации, техтребованиям и страницам.
         if payload.mode == "site":
+            smalltalk_reply = etiquette.smalltalk(payload.message)
+            if smalltalk_reply is not None:
+                return self._simple_response(
+                    payload,
+                    session,
+                    answer=smalltalk_reply,
+                    source="rules",
+                    answer_source="rules",
+                )
             try:
                 from backend.services.site_search_service import search_site
 
@@ -834,37 +855,13 @@ class ChatService:
         query: SearchQuery
         clarification_text: str | None = None
 
-        def _is_greeting_or_help(text: str) -> bool:
-            n = (text or "").strip().lower().rstrip("!.,?)( ")
-            if not n:
-                return True
-            greetings = {
-                "привет", "здравствуй", "здравствуйте", "добрый день",
-                "добрый вечер", "доброе утро", "хай", "hello", "hi", "hey", "йо", "ку",
-            }
-            if n in greetings:
-                return True
-            words = n.split()
-            # Короткое приветствие без поискового смысла: "привет бот", "добрый день!"
-            if words and words[0] in greetings and len(words) <= 2:
-                return True
-            helpy = (
-                "что ты умеешь", "что умеешь", "как пользоваться", "как спросить",
-                "помощь", "help", "справка", "что можешь",
-            )
-            return any(n == h for h in helpy)
-
         try:
-            if _is_greeting_or_help(payload.message) and not isinstance(session.pending, PendingSearchQuery):
+            smalltalk = etiquette.smalltalk(payload.message)
+            if smalltalk is not None and not isinstance(session.pending, PendingSearchQuery):
                 response = self._response(
                     session,
                     query=None,
-                    answer=(
-                        "Здравствуйте! Я помогу найти рекламные поверхности. "
-                        "Напишите город, адрес, тип конструкции или период. "
-                        "Например: «Ростов-на-Дону, щиты, свободные в июне» "
-                        "или «покажи конструкции рядом с Ворошиловским проспектом»."
-                    ),
+                    answer=smalltalk,
                     source="rules",
                     warnings=warnings,
                 )
@@ -911,11 +908,7 @@ class ChatService:
             response = self._response(
                 session,
                 query=None,
-                answer=(
-                    "Не удалось распознать запрос. Уточните город, адрес, "
-                    "тип конструкции или период. Например: "
-                    "«Ростов-на-Дону, щиты, свободные в июне»."
-                ),
+                answer=etiquette.unrecognized(),
                 source="rules",
                 warnings=warnings,
             )
