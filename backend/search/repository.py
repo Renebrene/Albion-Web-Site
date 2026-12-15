@@ -28,6 +28,13 @@ def _pool_setting(name: str, default: int, *, minimum: int) -> int:
     return value
 
 
+def escape_like(value: str) -> str:
+    """Экранирует LIKE-метасимволы (%, _, обратный слэш) в пользовательском значении."""
+    return (
+        str(value).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    )
+
+
 class SitePostgreSQLSearchRepository:
     """
     Read-only repository adapter for the existing site PostgreSQL schema.
@@ -271,21 +278,21 @@ class SitePostgreSQLSearchRepository:
 
         if city:
             conditions.append(
-                "LOWER(ci.name) LIKE LOWER(:city)"
+                "LOWER(ci.name) LIKE LOWER(:city) ESCAPE '\\'"
             )
-            params["city"] = f"%{city.strip()}%"
+            params["city"] = f"%{escape_like(city.strip())}%"
 
         if district:
             conditions.append(
-                "LOWER(COALESCE(c.district, '')) LIKE LOWER(:district)"
+                "LOWER(COALESCE(c.district, '')) LIKE LOWER(:district) ESCAPE '\\'"
             )
-            params["district"] = f"%{district.strip()}%"
+            params["district"] = f"%{escape_like(district.strip())}%"
 
         if media_type:
             conditions.append(
-                "LOWER(COALESCE(NULLIF(s.type, ''), NULLIF(s.media_type, ''))) LIKE LOWER(:media_type)"
+                "LOWER(COALESCE(NULLIF(s.type, ''), NULLIF(s.media_type, ''))) LIKE LOWER(:media_type) ESCAPE '\\'"
             )
-            params["media_type"] = f"%{media_type.strip()}%"
+            params["media_type"] = f"%{escape_like(media_type.strip())}%"
 
         # Site sizes are TEXT with inconsistent order/separator
         # («1,2 X 1,8» vs «6 X 3», comma or dot). Compare numerically in
@@ -817,21 +824,21 @@ class SitePostgreSQLSearchRepository:
 
         if city:
             conditions.append(
-                "LOWER(ci.name) LIKE LOWER(:city)"
+                "LOWER(ci.name) LIKE LOWER(:city) ESCAPE '\\'"
             )
-            params["city"] = f"%{city.strip()}%"
+            params["city"] = f"%{escape_like(city.strip())}%"
 
         if district:
             conditions.append(
-                "LOWER(COALESCE(c.district, '')) LIKE LOWER(:district)"
+                "LOWER(COALESCE(c.district, '')) LIKE LOWER(:district) ESCAPE '\\'"
             )
-            params["district"] = f"%{district.strip()}%"
+            params["district"] = f"%{escape_like(district.strip())}%"
 
         if media_type:
             conditions.append(
-                "LOWER(COALESCE(NULLIF(s.type, ''), NULLIF(s.media_type, ''))) LIKE LOWER(:media_type)"
+                "LOWER(COALESCE(NULLIF(s.type, ''), NULLIF(s.media_type, ''))) LIKE LOWER(:media_type) ESCAPE '\\'"
             )
-            params["media_type"] = f"%{media_type.strip()}%"
+            params["media_type"] = f"%{escape_like(media_type.strip())}%"
 
         # Size is compared numerically after mapping (see _load_surfaces).
 

@@ -79,6 +79,10 @@ def _text(value: Any, limit: int) -> str | None:
         return None
 
     text = " ".join(str(value).split())
+    # LLM нередко возвращает строковые "null"/"none" вместо JSON-null:
+    # такие значения не должны становиться фильтрами («тип null»).
+    if text.strip("\"'").casefold() in {"", "null", "none", "нет", "не указано"}:
+        return None
     return text[:limit] or None
 
 

@@ -51,8 +51,11 @@ def _build_filters(
         params.append(date_to)
 
     if query:
-        conditions.append("(question ILIKE %s OR answer ILIKE %s)")
-        params.extend([f"%{query}%", f"%{query}%"])
+        conditions.append("(question ILIKE %s ESCAPE '\\' OR answer ILIKE %s ESCAPE '\\')")
+        escaped = (
+            str(query).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        )
+        params.extend([f"%{escaped}%", f"%{escaped}%"])
 
     if selected_only:
         conditions.append("selected IS TRUE")

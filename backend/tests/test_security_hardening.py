@@ -184,3 +184,35 @@ def test_client_ip_trusts_real_ip_only_from_loopback():
     assert main._client_ip(_request("/api/admin/login", "127.0.0.1", headers)) == "203.0.113.7"
     assert main._client_ip(_request("/api/admin/login", "198.51.100.10", headers)) == "198.51.100.10"
     assert main._client_ip(_request("/api/admin/login", "127.0.0.1", [])) == "127.0.0.1"
+
+
+# ------------------------------------------------- chat LIKE / Overpass
+
+
+def test_escape_like_escapes_percent_underscore_and_backslash():
+    from backend.search.repository import escape_like
+
+    assert escape_like("100%") == "100\\%"
+    assert escape_like("a_b") == "a\\_b"
+    assert escape_like("a\\b") == "a\\\\b"
+    assert escape_like("обычный") == "обычный"
+
+
+def test_chat_log_filter_escapes_like_wildcards():
+    from backend.services.chat_log_service import _build_filters
+
+    _where, params = _build_filters(
+        date_from=None, date_to=None, query="100%_x", selected_only=False
+    )
+
+    assert params == ["%100\\%\\_x%", "%100\\%\\_x%"]
+
+
+def test_overpass_query_escapes_quotes():
+    from backend.services.settlement_search import build_overpass_query
+
+    query = build_overpass_query('a"b]; out 1; //')
+
+    assert '\\"' in query
+    assert 'a"b' not in query
+    assert '["name"~"a\\"b]; out 1; //",i]' in query

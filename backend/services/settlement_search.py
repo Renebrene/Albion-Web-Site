@@ -232,7 +232,14 @@ async def find_yandex_settlements(
 # --- OSM Overpass ------------------------------------------------------------
 
 def build_overpass_query(name: str) -> str:
-    escaped = re.escape(str(name or "").strip()).replace("\\ ", " ")
+    # QL-строки в кавычках: экранируем обратный слэш и кавычку,
+    # иначе имя с " может выйти за пределы строки (QL-инъекция).
+    escaped = (
+        str(name or "")
+        .strip()
+        .replace("\\", "\\\\")
+        .replace('"', '\\"')
+    )
     places = "|".join(SETTLEMENT_PLACES)
     bbox = f"{ROSTOV_SOUTH},{ROSTOV_WEST},{ROSTOV_NORTH},{ROSTOV_EAST}"
     return (

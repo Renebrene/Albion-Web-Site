@@ -5,8 +5,10 @@ from __future__ import annotations
 from datetime import date
 
 from backend.chat import llm
+from backend.chat.query_validation import validate_llm_entities
 from backend.chat.service import ChatService
 from backend.chat.store import ChatStore
+from engine.dictionary.synonym_dictionary import SynonymDictionary
 from engine.query.query import SearchQuery
 
 
@@ -85,6 +87,15 @@ def test_conversation_prompt_steers_to_search(monkeypatch):
 
     system = captured["messages"][0]["content"]
     assert "город, тип и месяц" in system
+
+
+def test_string_null_entities_are_dropped():
+    clean, _warnings = validate_llm_entities(
+        {"city": "null", "media_type": "null", "address": "None", "sort_by": "null"},
+        SynonymDictionary(),
+    )
+
+    assert clean == {}
 
 
 class _FakeBridge:
