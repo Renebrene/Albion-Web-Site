@@ -286,6 +286,30 @@ class ChatService:
             "видеоэкран",
             normalized_text,
         )
+        # Относительные периоды: «в этом месяце», «в следующем месяце», «сейчас свободно».
+        try:
+            from datetime import date as _date
+            _today = _date.today()
+            _month_names = {
+                1: "январь", 2: "февраль", 3: "март", 4: "апрель", 5: "май", 6: "июнь",
+                7: "июль", 8: "август", 9: "сентябрь", 10: "октябрь", 11: "ноябрь", 12: "декабрь",
+            }
+            if "следующем месяце" in normalized_text:
+                _nm = _today.month % 12 + 1
+                _ny = _today.year + (1 if _today.month == 12 else 0)
+                normalized_text = normalized_text.replace("следующем месяце", _month_names[_nm] + f" {_ny}")
+            elif "этом месяце" in normalized_text or "текущем месяце" in normalized_text:
+                mm = _month_names[_today.month] + f" {_today.year}"
+                normalized_text = normalized_text.replace("этом месяце", mm).replace("текущем месяце", mm)
+            if "сейчас свободно" in normalized_text or "свободно сейчас" in normalized_text:
+                mm = _month_names[_today.month] + f" {_today.year}"
+                normalized_text = (
+                    normalized_text
+                    .replace("сейчас свободно", "свободные " + mm)
+                    .replace("свободно сейчас", "свободные " + mm)
+                )
+        except Exception:  # noqa: BLE001
+            pass
 
         try:
             parsed = self.parser.parse(normalized_text)
