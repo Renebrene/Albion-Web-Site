@@ -169,6 +169,9 @@ class ChatService:
         if token in {
             "наличии", "резерве", "свободно", "свободные", "целом",
             "среднем", "области", "городе", "районе",
+            "трассе", "трасса", "трассу", "трассы", "трассах",
+            "дороге", "дорога", "дорогу", "шоссе",
+            "направлении", "стороне", "районах",
         }:
             return None
 
@@ -317,6 +320,8 @@ class ChatService:
                     query.month = None
                     query.months = sorted(set(found))
                     query.period_mode = "ALL"
+            if query is not None:
+                query = self._normalize_highway_query(normalized_text, query)
         except ValueError as exc:
             warnings.append(str(exc))
 
@@ -373,6 +378,37 @@ class ChatService:
             "Не удалось распознать запрос. Укажите город, адрес, тип "
             "конструкции или период."
         )
+
+    def _normalize_highway_query(self, text: str, query: SearchQuery) -> SearchQuery:
+        """Распознаёт запросы про трассу (М4/М23) вместо ошибочного города."""
+        n = (text or "").lower().replace("ё", "е")
+        has_highway = bool(re.search(r"\b(трасс\w*|м[-\s]?4\b|м[-\s]?23\b)\b", n))
+        if not has_highway:
+            return query
+
+        city = (query.city or "").strip()
+        # Уже распознано как трасса.
+        if city.upper().startswith("ТРАССА"):
+            return query
+
+        mentions_m4 = bool(re.search(r"\bм[-\s]?4\b", n)) or any(
+            x in n for x in ("новочеркасск", "шахт", "каменск", "красный сулин")
+        )
+        mentions_m23 = bool(re.search(r"\bм[-\s]?23\b", n)) or "таганрог" in n
+
+        # "Трасса Ростов Новочеркасск" / "между Ростовом и Новочеркасском"
+        if "трасс" in n and ("новочеркасск" in n or ("ростов" in n and "шахт" in n)):
+            mentions_m4 = True
+
+        if mentions_m23 and "трасс" in n:
+            # М-23 проходит по Мясниковскому району (адрес содержит "Трасса М-23").
+            return replace(query, city="МЯСНИКОВСКИЙ РАЙОН", district=None, address="Трасса М-23")
+
+        if mentions_m4 or ("трасс" in n and not mentions_m23):
+            # M4 — основная трасса; в БД хранится как город/район ТРАССА М4.
+            return replace(query, city="ТРАССА М4", district=None, address=None)
+
+        return query
 
     @staticmethod
     def _is_oktyabrsky_district_text(text: str) -> bool:
@@ -1134,6 +1170,38 @@ class ChatService:
                 warnings.append(
                     "Поиск рядом: " + ", ".join(names)
                 )
+            else:
+                place = (area_hint.settlement or "").strip()
+                answer = (
+                    f"Не удалось найти конструкции рядом с «{place}». "
+                    "Проверьте название населённого пункта или укажите город/адрес — "
+                    "например «щиты в Ростове-на-Дону» или «на трассе М4»."
+                )
+                response = self._response(
+                    session,
+                    query=query,
+                    answer=answer,
+                    source=source,
+                    warnings=warnings,
+                )
+                session.pending = None
+                self.store.save_state(session)
+                if payload.request_id is not None:
+                    self.store.remember_response(
+                        session,
+                        payload.request_id,
+                        response.model_dump(mode="json"),
+                    )
+                try:
+                    log_turn(
+                        session_id=session.id,
+                        chat_key=payload.chat_key,
+                        question=payload.message,
+                        answer=response.answer,
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+                return response
 
         if clarification_text:
             session.pending = PendingSearchQuery(

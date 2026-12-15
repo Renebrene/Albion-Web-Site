@@ -53,9 +53,17 @@ def format_answer(
     count = len(items) if total is None else total
     subject = query.media_type or "рекламных конструкций"
     if query.district:
-        subject += f" в районе {query.district}"
+        d = str(query.district)
+        if d.upper().startswith("ТРАССА"):
+            subject += f" на трассе {d.replace('ТРАССА', '', 1).strip()}"
+        else:
+            subject += f" в районе {d}"
     elif query.city:
-        subject += f" в городе {query.city}"
+        c = str(query.city)
+        if c.upper().startswith("ТРАССА"):
+            subject += f" на трассе {c.replace('ТРАССА', '', 1).strip()}"
+        else:
+            subject += f" в городе {c}"
 
     if query.availability == "FREE":
         subject = f"свободных {subject}"
@@ -81,6 +89,14 @@ def format_answer(
                 + f" до {high:,}".replace(",", " ") + " ₽."
             )
         return f"По адресу {query.address} найдено {count} вариантов {subject}."
+
+    if count == 0:
+        if query.address:
+            return (
+                f"По адресу {query.address} ничего не найдено. "
+                "Проверьте написание улицы/номера или попробуйте без номера дома."
+            )
+        return f"По заданным условиям ничего не найдено за {_period(query)}."
 
     return f"Найдено {count} {subject} за {_period(query)}."
 
