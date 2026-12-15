@@ -426,6 +426,18 @@ def find_pmtiles_settlements(
 
 # --- unified entry point ----------------------------------------------------
 
+def _name_relevance(query: str, candidate: str) -> int:
+    """Сколько значимых токенов запроса встречается в имени кандидата."""
+    q = normalize_name(query)
+    c = normalize_name(candidate)
+    q_tokens = [t for t in q.split() if len(t) >= 4]
+    if not q_tokens:
+        q_tokens = [t for t in q.split() if t]
+    if not q_tokens:
+        return 0
+    return sum(1 for t in q_tokens if t in c)
+
+
 async def search_settlements(
     name: str,
     limit: int = MAX_RESULTS_DEFAULT,
@@ -454,4 +466,13 @@ async def search_settlements(
     except Exception:  # noqa: BLE001
         pass
 
-    return dedupe(out, limit)
+    merged = dedupe(out, limit=limit * 3)
+    # Отбрасываем геокодерные совпадения, не содержащие ключевых слов запроса.
+    scored = [( _name_relevance(name, s.name), i, s) for i, s in enumerate(merged)]
+    good = [s for score, _i, s in scored if score > 0]
+    if good:
+        # предпочитаем большее пересечение токенов, затем исходный порядок
+        good_scored = [( _name_relevance(name, s.name), i, s) for i, s in enumerate(good)]
+        good_scored.sort(key=lambda x: (-x[0], x[1]))
+        return [s for _score, _i, s in good_scored][:limit]
+    return merged[:limit]
