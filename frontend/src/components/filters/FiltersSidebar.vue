@@ -137,7 +137,9 @@
 
     <section class="filter-section cities-section">
       <div class="section-title-row">
-        <div class="section-label">Города / районы</div>
+        <div class="section-label">
+          Города / районы ({{ selectedCities.length }} из {{ cities.length }})
+        </div>
 
         <div class="city-actions">
           <button
