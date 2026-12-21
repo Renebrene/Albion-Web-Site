@@ -312,9 +312,8 @@ function focusCity(value) {
 /*
  * Название города:
  * - в карте — просто переносит карту к городу (выбор — чекбоксом);
- * - в списке карта скрыта, переносить нечего, поэтому клик фильтрует
- *   список: выбранный город заменяет выбор, повторный клик по нему
- *   снимает фильтр (снова все города).
+ * - в списке карта скрыта, переносить нечего, поэтому клик работает
+ *   как чекбокс: отмечает/снимает город в мультивыборе.
  */
 function onCityNameClick(value) {
   if (props.disabled) {
@@ -326,10 +325,7 @@ function onCityNameClick(value) {
     return
   }
 
-  const onlyThis =
-    props.selectedCities.length === 1 && props.selectedCities[0] === value
-
-  emit('update:selectedCities', onlyThis ? [] : [value])
+  toggleCity(value)
 }
 
 function toggleCity(value) {
