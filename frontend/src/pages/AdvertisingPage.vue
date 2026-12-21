@@ -159,6 +159,7 @@
             :search-point="mapSearchPoint"
             :search-radius="mapSearchRadius"
             @map-center="updatePointCoordinatesFromMap"
+            @map-dblclick="onMapDoubleClick"
             @search-point-hover="onSearchPointHover"
             @search-point-open="openPointTab"
           />
@@ -1597,6 +1598,54 @@ function cancelPointTargetDrag(event) {
 
 function targetReleasePoint() {
   pointSelectionState.value = 'pending'
+}
+
+/*
+ * Режим постановки точки: в закладке «Поиск по точке» метка ещё не
+ * зафиксирована. Только в нём двойной клик ставит точку, а масштаб по
+ * двойному клику выключен (колесо и «+/-» работают всегда).
+ */
+const pointTargetEditing = computed(
+  () => workspaceMode.value === 'point' && pointSelectionState.value !== 'fixed'
+)
+
+watch(
+  pointTargetEditing,
+  async editing => {
+    await nextTick()
+
+    const view = mapViewRef.value
+
+    if (!view) {
+      return
+    }
+
+    await view.whenReady()
+    view.setDoubleClickZoomEnabled(!editing)
+  },
+  { immediate: true }
+)
+
+/*
+ * Двойной клик по карте в режиме постановки точки: ставим метку туда,
+ * куда кликнули (как после перетаскивания), и ждём подтверждения.
+ */
+function onMapDoubleClick(position) {
+  if (!pointTargetEditing.value) {
+    return
+  }
+
+  const lat = Number(position?.lat)
+  const lng = Number(position?.lng)
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return
+  }
+
+  pointAnchor.value = { lat, lng }
+  pointCoordinates.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`
+  syncPointTargetToAnchor()
+  targetReleasePoint()
 }
 
 function fixSelectedPoint() {

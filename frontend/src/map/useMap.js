@@ -74,6 +74,9 @@ let regionLayer = null
 let maskLayer = null
 let centerChangeHandler = null
 
+/* Двойной клик по карте: обработчик получает координаты места клика. */
+let dblClickHandler = null
+
 // Точка поиска и визуальный радиус.
 let searchPointMarker = null
 let searchPointHoverHandler = null
@@ -827,6 +830,22 @@ function createMap(element) {
     })
   })
 
+  /*
+   * Двойной клик: страница решает, что делать (в режиме постановки точки
+   * клик ставит метку в выбранное место). Масштабирование по двойному
+   * клику в этом режиме отключается через setDoubleClickZoomEnabled.
+   */
+  map.on('dblclick', event => {
+    if (!dblClickHandler) {
+      return
+    }
+
+    dblClickHandler({
+      lat: event.latlng.lat,
+      lng: event.latlng.lng
+    })
+  })
+
   if (mapEngine.value === 'pmtiles') {
     setMapOfflineError('')
     setMapAutoOffline(false)
@@ -1224,6 +1243,27 @@ function setCenterChangeHandler(handler) {
       lat: center.lat,
       lng: center.lng
     })
+  }
+}
+
+function setDoubleClickHandler(handler) {
+  dblClickHandler = typeof handler === 'function' ? handler : null
+}
+
+/*
+ * Масштаб двойным кликом. В режиме постановки точки он выключается:
+ * иначе двойной клик одновременно ставил бы метку и приближал карту.
+ * Колесо и кнопки «+/-» при этом продолжают работать.
+ */
+function setDoubleClickZoomEnabled(enabled) {
+  if (!map || !map.doubleClickZoom) {
+    return
+  }
+
+  if (enabled) {
+    map.doubleClickZoom.enable()
+  } else {
+    map.doubleClickZoom.disable()
   }
 }
 
@@ -1721,6 +1761,7 @@ function destroyMap() {
 
   map = null
   centerChangeHandler = null
+  dblClickHandler = null
   constructionIconsActive = false
   constructions = []
   selectedMonths = []
@@ -1818,6 +1859,9 @@ export function useMap() {
     focusToItems,
     setCenterChangeHandler,
     setMapCenter,
+
+    setDoubleClickHandler,
+    setDoubleClickZoomEnabled,
 
     setSearchPoint,
     clearSearchPoint,

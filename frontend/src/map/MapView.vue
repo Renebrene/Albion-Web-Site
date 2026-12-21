@@ -79,6 +79,7 @@ const props = defineProps({
 const emit = defineEmits([
   'select',
   'map-center',
+  'map-dblclick',
   'search-point-hover',
   'search-point-open'
 ])
@@ -287,6 +288,8 @@ async function initialize() {
     emit('map-center', center)
   })
 
+  api.setDoubleClickHandler?.(position => emit('map-dblclick', position))
+
   api.setConstructions(props.constructions, props.selectedMonths)
 
   try {
@@ -395,12 +398,18 @@ function setMapDraggingEnabled(enabled) {
   mapApi.value?.setMapDraggingEnabled(enabled)
 }
 
+/* Масштаб по двойному клику: выключаем, пока ставится точка. */
+function setDoubleClickZoomEnabled(enabled) {
+  mapApi.value?.setDoubleClickZoomEnabled(enabled)
+}
+
 defineExpose({
   focusCity,
   setMapCenter: moveToCoordinates,
   getCoordinatesAtScreenPoint,
   getScreenPointAtCoordinates,
   setMapDraggingEnabled,
+  setDoubleClickZoomEnabled,
   whenReady,
   retryInit,
 

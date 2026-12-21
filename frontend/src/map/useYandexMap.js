@@ -61,6 +61,9 @@ let searchRadiusCircle = null
 
 let centerChangeHandler = null
 
+/* Двойной клик по карте: обработчик получает координаты места клика. */
+let dblClickHandler = null
+
 let constructions = []
 let selectedMonths = []
 
@@ -278,6 +281,28 @@ function createMap(element) {
 
   /* actionend дублировал финальное boundschange — оставляем одно событие. */
   map.events.add('boundschange', handleBoundsChange)
+
+  /*
+   * Двойной клик: страница решает, что делать (в режиме постановки точки
+   * клик ставит метку в выбранное место). Масштабирование по двойному
+   * клику в этом режиме отключается через setDoubleClickZoomEnabled.
+   */
+  map.events.add('dblclick', event => {
+    if (!dblClickHandler) {
+      return
+    }
+
+    const coords = event.get('coords')
+
+    if (!coords) {
+      return
+    }
+
+    dblClickHandler({
+      lat: Number(coords[0]),
+      lng: Number(coords[1])
+    })
+  })
 
   clusterer = new ymaps.Clusterer({
     gridSize: 60,
@@ -576,6 +601,34 @@ function setCenterChangeHandler(handler) {
       lat: center[0],
       lng: center[1]
     })
+  }
+}
+
+function setDoubleClickHandler(handler) {
+  dblClickHandler = typeof handler === 'function' ? handler : null
+}
+
+/*
+ * Масштаб двойным кликом. В режиме постановки точки он выключается:
+ * иначе двойной клик одновременно ставил бы метку и приближал карту.
+ * Колесо и кнопки «+/-» при этом продолжают работать.
+ */
+function setDoubleClickZoomEnabled(enabled) {
+  if (!map) {
+    return
+  }
+
+  try {
+    if (enabled) {
+      map.behaviors.enable('dblClickZoom')
+    } else {
+      map.behaviors.disable('dblClickZoom')
+    }
+  } catch (error) {
+    console.warn(
+      'Albion map (Yandex): не удалось изменить масштаб по двойному клику',
+      error
+    )
   }
 }
 
@@ -1265,6 +1318,7 @@ function destroyMap() {
   ymaps = null
   containerElement = null
   centerChangeHandler = null
+  dblClickHandler = null
   constructions = []
   selectedMonths = []
 }
@@ -1395,6 +1449,9 @@ export function useYandexMap() {
     focusToItems,
     setCenterChangeHandler,
     setMapCenter,
+
+    setDoubleClickHandler,
+    setDoubleClickZoomEnabled,
 
     setSearchPoint,
     clearSearchPoint,
