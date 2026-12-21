@@ -158,7 +158,6 @@
           :key="city"
           class="city-row"
           :class="{ active: selectedCities.includes(city) }"
-          @click="selectCity(city)"
         >
           <button
             type="button"
@@ -176,9 +175,8 @@
           <button
             type="button"
             class="city-name-button"
-            :aria-pressed="selectedCities.includes(city)"
             :disabled="disabled"
-            @click.stop="selectCity(city)"
+            @click="focusCity(city)"
           >
             <span class="city-name">{{ city }}</span>
           </button>
@@ -307,33 +305,6 @@ function toggleType(value) {
 
 function focusCity(value) {
   emit('focus-city', value)
-}
-
-/*
- * Клик по названию/строке города — тот же фильтр, что и галочка:
- * список и карта сразу сужаются до выбранного города. Если город стал
- * выбранным, дополнительно центрируем на нём карту (основное поведение
- * для вкладки «Интерактивная карта»).
- */
-function selectCity(value) {
-  if (props.disabled) {
-    return
-  }
-
-  const values = [...props.selectedCities]
-  const index = values.indexOf(value)
-
-  if (index === -1) {
-    values.push(value)
-  } else {
-    values.splice(index, 1)
-  }
-
-  emit('update:selectedCities', values)
-
-  if (values.includes(value)) {
-    focusCity(value)
-  }
 }
 
 function toggleCity(value) {
@@ -685,7 +656,6 @@ function clearCities() {
   border-radius: 7px;
   background: transparent;
   color: #52606a;
-  cursor: pointer;
 }
 
 .city-row:hover {
