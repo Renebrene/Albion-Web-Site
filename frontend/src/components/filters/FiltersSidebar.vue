@@ -176,7 +176,7 @@
             type="button"
             class="city-name-button"
             :disabled="disabled"
-            @click="focusCity(city)"
+            @click="onCityNameClick(city)"
           >
             <span class="city-name">{{ city }}</span>
           </button>
@@ -305,6 +305,29 @@ function toggleType(value) {
 
 function focusCity(value) {
   emit('focus-city', value)
+}
+
+/*
+ * Название города:
+ * - в карте — просто переносит карту к городу (выбор — чекбоксом);
+ * - в списке карта скрыта, переносить нечего, поэтому клик фильтрует
+ *   список: выбранный город заменяет выбор, повторный клик по нему
+ *   снимает фильтр (снова все города).
+ */
+function onCityNameClick(value) {
+  if (props.disabled) {
+    return
+  }
+
+  if (props.mode !== 'list') {
+    focusCity(value)
+    return
+  }
+
+  const onlyThis =
+    props.selectedCities.length === 1 && props.selectedCities[0] === value
+
+  emit('update:selectedCities', onlyThis ? [] : [value])
 }
 
 function toggleCity(value) {
