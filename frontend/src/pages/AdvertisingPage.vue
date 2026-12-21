@@ -66,6 +66,14 @@
             </button>
             <button
               type="button"
+              :class="{ active: workspaceMode === 'list' }"
+              @click="setWorkspaceMode('list')"
+            >
+              <span class="mode-label">Список</span>
+              <span class="mode-label-short">Список</span>
+            </button>
+            <button
+              type="button"
               :class="{ active: workspaceMode === 'point' }"
               :disabled="chatResultsActive"
               :title="
@@ -77,14 +85,6 @@
             >
               <span class="mode-label">Поиск по точке и адресу</span>
               <span class="mode-label-short">Точка</span>
-            </button>
-            <button
-              type="button"
-              :class="{ active: workspaceMode === 'list' }"
-              @click="setWorkspaceMode('list')"
-            >
-              <span class="mode-label">Список</span>
-              <span class="mode-label-short">Список</span>
             </button>
           </div>
 
@@ -4153,7 +4153,8 @@ onBeforeUnmount(() => {
 
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 
   cursor: pointer;
 
@@ -4163,7 +4164,7 @@ onBeforeUnmount(() => {
 }
 
 .workspace-mode-switch button.active {
-  background: #17212b;
+  background: var(--albion-accent);
   color: #fff;
 }
 
