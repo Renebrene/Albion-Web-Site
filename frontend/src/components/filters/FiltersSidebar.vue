@@ -364,7 +364,11 @@ function clearCities() {
 <style scoped>
 .filters-sidebar {
   height: 100%;
-  overflow-y: auto;
+  /* Прокручивается только список городов/районов (см. .cities-list):
+     остальные фильтры всегда на виду. */
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: #fff;
   border-right: 1px solid #e5e9eb;
   /* Верхний отступ переехал в .sidebar-head — чтобы его фон закрывал
@@ -433,6 +437,16 @@ function clearCities() {
 
 .filter-section {
   margin-top: 22px;
+  flex-shrink: 0;
+}
+
+/* Блок городов забирает оставшуюся высоту панели, а прокручивается
+   только сам список (см. .cities-list). */
+.cities-section {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Строка активного поиска по точке. */
@@ -664,6 +678,9 @@ function clearCities() {
 }
 
 .cities-list {
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
