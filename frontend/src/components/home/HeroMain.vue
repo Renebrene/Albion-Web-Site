@@ -920,6 +920,7 @@ defineExpose({ next, prev, go })
 
   font-size: clamp(13px, 1.05vw, 18px);
   line-height: 1.48;
+  text-align: left;
 }
 
 .hero-slogan {
@@ -1034,7 +1035,7 @@ defineExpose({ next, prev, go })
   justify-content: flex-start;
   gap: clamp(10px, 1.2vh, 16px);
   overflow: hidden;
-  padding-top: clamp(24px, 8vh, 110px);
+  padding-top: 0;
 }
 
 .hero-actions {
