@@ -1636,7 +1636,7 @@ defineExpose({ next, prev, go })
   flex: 1 1 auto;
   font-size: clamp(12px, 1vw, 17px);
   line-height: 1.25;
-  text-align: left;
+  text-align: center;
   text-transform: uppercase;
   display: -webkit-box;
   -webkit-line-clamp: 3;
