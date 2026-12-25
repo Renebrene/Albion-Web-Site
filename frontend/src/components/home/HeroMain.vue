@@ -34,88 +34,93 @@
                   v-html="safeHtml(item.text)"
                 ></p>
 
-                <p v-if="item.slogan" class="hero-slogan">{{ item.slogan }}</p>
+                <div class="hero-stage-bottom">
+                  <p v-if="item.slogan" class="hero-slogan">{{
+                    item.slogan
+                  }}</p>
 
-                <!-- Факты для слайда «Комплексные рекламные решения»:
-                   год основания и количество поверхностей из базы. -->
-                <div v-if="isComplexSlide(item, hi)" class="hero-facts">
-                  <div class="hero-fact">
-                    <span>год основания</span>
-                    <b>{{ foundedYear }}</b>
+                  <!-- Факты для слайда «Комплексные рекламные решения»:
+                     год основания и количество поверхностей из базы. -->
+                  <div v-if="isComplexSlide(item, hi)" class="hero-facts">
+                    <div class="hero-fact">
+                      <span>год основания</span>
+                      <b>{{ foundedYear }}</b>
+                    </div>
+                    <div class="hero-fact">
+                      <span>рекламных поверхностей</span>
+                      <b>{{ surfacesCountLabel }}</b>
+                    </div>
                   </div>
-                  <div class="hero-fact">
-                    <span>рекламных поверхностей</span>
-                    <b>{{ surfacesCountLabel }}</b>
+
+                  <div
+                    v-if="item.extra === 'network_stats' && netStats"
+                    class="hero-net"
+                  >
+                    <div class="hero-net-row hero-net-row--totals">
+                      <div class="hero-net-cell">
+                        <span class="hero-net-label">конструкций</span>
+                        <b class="hero-net-value">{{
+                          netStats.constructions
+                        }}</b>
+                      </div>
+                      <div class="hero-net-cell">
+                        <span class="hero-net-label">сторон</span>
+                        <b class="hero-net-value">{{ netStats.sides }}</b>
+                      </div>
+                      <div class="hero-net-cell">
+                        <span class="hero-net-label">поверхностей</span>
+                        <b class="hero-net-value">{{ netStats.surfaces }}</b>
+                      </div>
+                    </div>
+
+                    <div class="hero-net-row hero-net-row--formats">
+                      <div
+                        v-for="f in netStats.formats || []"
+                        :key="f.name"
+                        class="hero-net-cell"
+                      >
+                        <span class="hero-net-label">{{ f.name }}</span>
+                        <b class="hero-net-value">{{ f.count }}</b>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="itemButtons(item).length" class="hero-actions">
+                    <template v-for="btn in itemButtons(item)" :key="btn.key">
+                      <q-btn
+                        v-if="isFormButton(btn)"
+                        unelevated
+                        no-caps
+                        rounded
+                        class="hero-btn"
+                        :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
+                        :label="btn.label"
+                        @click="emit('open-form')"
+                      />
+                      <q-btn
+                        v-else-if="isInternalUrl(btn.url)"
+                        unelevated
+                        no-caps
+                        rounded
+                        class="hero-btn"
+                        :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
+                        :label="btn.label"
+                        :to="btn.url"
+                      />
+                      <q-btn
+                        v-else
+                        unelevated
+                        no-caps
+                        rounded
+                        class="hero-btn"
+                        :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
+                        :label="btn.label"
+                        :href="btn.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    </template>
                   </div>
                 </div>
-
-                <div
-                  v-if="item.extra === 'network_stats' && netStats"
-                  class="hero-net"
-                >
-                  <div class="hero-net-row hero-net-row--totals">
-                    <div class="hero-net-cell">
-                      <span class="hero-net-label">конструкций</span>
-                      <b class="hero-net-value">{{ netStats.constructions }}</b>
-                    </div>
-                    <div class="hero-net-cell">
-                      <span class="hero-net-label">сторон</span>
-                      <b class="hero-net-value">{{ netStats.sides }}</b>
-                    </div>
-                    <div class="hero-net-cell">
-                      <span class="hero-net-label">поверхностей</span>
-                      <b class="hero-net-value">{{ netStats.surfaces }}</b>
-                    </div>
-                  </div>
-
-                  <div class="hero-net-row hero-net-row--formats">
-                    <div
-                      v-for="f in netStats.formats || []"
-                      :key="f.name"
-                      class="hero-net-cell"
-                    >
-                      <span class="hero-net-label">{{ f.name }}</span>
-                      <b class="hero-net-value">{{ f.count }}</b>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="hero-actions">
-                <template v-for="btn in itemButtons(item)" :key="btn.key">
-                  <q-btn
-                    v-if="isFormButton(btn)"
-                    unelevated
-                    no-caps
-                    rounded
-                    class="hero-btn"
-                    :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
-                    :label="btn.label"
-                    @click="emit('open-form')"
-                  />
-                  <q-btn
-                    v-else-if="isInternalUrl(btn.url)"
-                    unelevated
-                    no-caps
-                    rounded
-                    class="hero-btn"
-                    :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
-                    :label="btn.label"
-                    :to="btn.url"
-                  />
-                  <q-btn
-                    v-else
-                    unelevated
-                    no-caps
-                    rounded
-                    class="hero-btn"
-                    :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
-                    :label="btn.label"
-                    :href="btn.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                </template>
               </div>
             </div>
           </article>
@@ -850,11 +855,11 @@ defineExpose({ next, prev, go })
   z-index: 1;
 
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   align-content: stretch;
   align-items: start;
   justify-items: start;
-  gap: clamp(10px, 1.3vh, 16px);
+  row-gap: clamp(8px, 1vh, 14px);
 
   height: 100%;
   min-height: 0;
@@ -938,7 +943,6 @@ defineExpose({ next, prev, go })
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: auto;
 }
 
 .hero-fact {
@@ -983,7 +987,6 @@ defineExpose({ next, prev, go })
 
   background: rgba(10, 16, 21, 0.46);
   backdrop-filter: blur(8px);
-  margin-top: auto;
 }
 
 .hero-net-row {
@@ -1038,14 +1041,24 @@ defineExpose({ next, prev, go })
   padding-top: 0;
 }
 
+.hero-stage-bottom {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(8px, 1vh, 12px);
+  padding-bottom: 2px;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 2px;
-  min-height: 42px;
+  margin-top: 0;
+  min-height: 0;
   align-items: flex-end;
-  align-self: end;
+  align-self: flex-start;
 }
 
 .hero-actions :deep(.hero-btn) {
