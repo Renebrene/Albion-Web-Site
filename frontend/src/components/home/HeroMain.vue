@@ -1439,7 +1439,7 @@ defineExpose({ next, prev, go })
   flex: 1 1 auto;
   min-width: 0;
   height: auto;
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 16 / 9;
   background: #fff;
   border-radius: 2px;
   border: 0;
@@ -1449,9 +1449,8 @@ defineExpose({ next, prev, go })
 .hero-video-frame {
   width: 100%;
   height: 100%;
-  aspect-ratio: 2 / 1;
   position: relative;
-  background: #000;
+  background: #fff;
   border-radius: 0;
   overflow: hidden;
 }
