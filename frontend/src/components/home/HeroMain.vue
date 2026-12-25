@@ -1333,11 +1333,12 @@ defineExpose({ next, prev, go })
 }
 
 .hero-promo--video {
-  padding: 0;
+  padding: 10px;
   overflow: hidden;
   aspect-ratio: 2 / 1;
   align-self: end;
   height: auto;
+  border-radius: var(--albion-radius-cards, 16px);
 }
 
 .hero-video-wrap {
@@ -1350,6 +1351,7 @@ defineExpose({ next, prev, go })
   background: #fff;
   overflow: hidden;
   container-type: size;
+  border-radius: inherit;
 }
 
 .hero-video-frame {
@@ -1358,6 +1360,8 @@ defineExpose({ next, prev, go })
   aspect-ratio: 2 / 1;
   position: relative;
   background: #fff;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .hero-video-el {
@@ -1368,6 +1372,7 @@ defineExpose({ next, prev, go })
   display: block;
   object-fit: contain;
   background: #fff;
+  border-radius: inherit;
 }
 
 .hero-video-empty {
