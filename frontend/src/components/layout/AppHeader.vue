@@ -54,42 +54,6 @@
           <span> 8 (863) 320-30-20 </span>
         </a>
 
-        <!-- СОЦСЕТИ -->
-        <div class="socials">
-          <a
-            href="https://vk.ru/albion_su"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="social vk"
-            title="ВКонтакте"
-            aria-label="VK — ВКонтакте"
-          >
-            VK
-          </a>
-
-          <a
-            href="https://ok.ru/albionsu"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="social ok"
-            title="Одноклассники"
-            aria-label="OK — Одноклассники"
-          >
-            OK
-          </a>
-
-          <a
-            href="https://web.max.ru/216596265"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="social max"
-            title="Макс"
-            aria-label="Макс"
-          >
-            Макс
-          </a>
-        </div>
-
         <!-- УМНЫЙ ЧАТ — открывает окно вниз, размером как «Портфель».
          Чаты общие с большим окном (страница /chat): список и данные
          синхронизированы, оформление — компактное. -->
@@ -702,7 +666,7 @@ onMounted(async () => {
 .address {
   color: #5b6873;
 
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
 
   line-height: 1.2;
@@ -756,7 +720,7 @@ onMounted(async () => {
 
   color: #17212b;
 
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 800;
 
   letter-spacing: 0.2px;
@@ -823,6 +787,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
 }
 
 .header-side .address {
@@ -936,24 +901,25 @@ onMounted(async () => {
 --------------------------------------------------------- */
 
 .phone {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
 
   display: flex;
   align-items: center;
+  justify-content: center;
 
-  gap: 8px;
+  gap: 10px;
 
-  padding: 7px 14px 7px 8px;
+  padding: 10px 22px 10px 12px;
 
   border-radius: 999px;
 
   background: var(--albion-accent, #e12a1f);
   color: #fff;
 
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 800;
 
-  letter-spacing: 0.1px;
+  letter-spacing: 0.2px;
 
   text-decoration: none;
 
@@ -974,8 +940,8 @@ onMounted(async () => {
   display: grid;
   place-items: center;
 
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
 
   border-radius: 50%;
 
@@ -986,54 +952,13 @@ onMounted(async () => {
 
 .phone-icon svg {
   display: block;
+  width: 18px;
+  height: 18px;
 }
 
 /* ---------------------------------------------------------
    SOCIAL
 --------------------------------------------------------- */
-
-.socials {
-  display: flex;
-  align-items: center;
-
-  gap: 5px;
-}
-
-.social {
-  width: 25px;
-  height: 25px;
-
-  display: grid;
-  place-items: center;
-
-  border-radius: 7px;
-
-  background: #f1f3f4;
-
-  color: #52606a;
-
-  font-size: 8px;
-  font-weight: 900;
-
-  text-decoration: none;
-
-  transition: 0.15s ease;
-}
-
-.social:hover {
-  background: var(--albion-accent);
-  color: #fff;
-}
-
-/* «Макс» — 4 символа, немного шире остальных */
-.social.max {
-  width: auto;
-  min-width: 25px;
-  padding: 0 4px;
-
-  font-size: 7px;
-  letter-spacing: 0;
-}
 
 /* ---------------------------------------------------------
    SMART CHAT
@@ -1250,7 +1175,7 @@ onMounted(async () => {
   }
 
   .header-nav a {
-    font-size: 12px;
+    font-size: 16px;
   }
 
   .header-side-top {
@@ -1635,10 +1560,6 @@ onMounted(async () => {
 
   .phone {
     padding: 5px;
-  }
-
-  .socials {
-    display: none;
   }
 
   .smart-chat-label {

@@ -1,9 +1,5 @@
 <template>
-  <div
-    class="hero-main"
-    @mouseenter="onHeroEnter"
-    @mouseleave="onHeroLeave"
-  >
+  <div class="hero-main" @mouseenter="onHeroEnter" @mouseleave="onHeroLeave">
     <!-- ЛЕВАЯ ПОЛОВИНА: слайдер (3/4 высоты) + акционные объявления (1/4) -->
     <div class="hero-left">
       <section class="hero-stage" aria-label="Главные предложения">
@@ -163,82 +159,103 @@
         </div>
       </section>
 
-      <!-- Модуль специальных предложений под hero-слайдером -->
-      <section class="hero-promo" aria-label="Специальные предложения">
-        <div class="hero-promo-head">
-          <div class="hero-promo-heading">
-            <span class="hero-promo-eyebrow">Специальные предложения</span>
-          </div>
-          <q-btn
-            flat
-            dense
-            no-caps
-            class="hero-promo-all"
-            label="Все новости"
-            to="/novosti"
-            icon-right="arrow_forward"
-          />
-        </div>
-
-        <div v-if="promoItems.length" class="hero-promo-list">
-          <component
-            :is="item.external ? 'a' : 'RouterLink'"
-            v-for="item in promoItems"
-            :key="item.id"
-            :to="item.external ? undefined : item.href"
-            :href="item.external ? item.href : undefined"
-            :target="item.external ? '_blank' : undefined"
-            :rel="item.external ? 'noopener noreferrer' : undefined"
-            class="hero-promo-item"
-          >
-            <img
-              v-if="item.image"
-              :src="item.image"
-              :alt="item.title"
-              class="hero-promo-bg"
-              loading="lazy"
-              decoding="async"
-            />
-            <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
-            <span class="hero-promo-overlay"></span>
-            <span class="hero-promo-copy">
-              <span class="hero-promo-item-title">{{ item.title }}</span>
-              <span v-if="item.text" class="hero-promo-item-text">{{
-                item.text
-              }}</span>
-            </span>
-          </component>
-        </div>
-
-        <div v-else class="hero-promo-empty">
-          Новые акции и специальные предложения скоро появятся.
-        </div>
+      <!-- Направления деятельности (внизу, 4 модуля) -->
+      <section
+        class="hero-directions-row"
+        aria-label="Направления деятельности"
+      >
+        <RouterLink
+          v-for="dir in DIRECTIONS"
+          :key="dir.title"
+          :to="dir.to"
+          class="hero-dir-link"
+        >
+          <q-card flat class="hero-dir-card" v-ripple>
+            <div class="hero-dir-top">
+              <span class="hero-dir-icon">
+                <q-icon :name="dir.icon" size="20px" />
+              </span>
+              <q-icon
+                name="arrow_outward"
+                size="18px"
+                class="hero-dir-arrow"
+                aria-hidden="true"
+              />
+            </div>
+            <div class="hero-dir-title">{{ dir.title }}</div>
+          </q-card>
+        </RouterLink>
       </section>
     </div>
 
-    <!-- 1/4: направления деятельности -->
-    <aside class="hero-directions" aria-label="Направления">
-      <RouterLink
-        v-for="dir in DIRECTIONS"
-        :key="dir.title"
-        :to="dir.to"
-        class="hero-dir-link"
+    <!-- Правая колонка: специальное предложение + модуль -->
+    <aside class="hero-side-modules" aria-label="Специальные модули">
+      <section
+        class="hero-promo hero-promo--solo"
+        aria-label="Специальное предложение"
       >
-        <q-card flat class="hero-dir-card" v-ripple>
-          <div class="hero-dir-top">
-            <span class="hero-dir-icon">
-              <q-icon :name="dir.icon" size="22px" />
-            </span>
-            <q-icon
-              name="arrow_outward"
-              size="20px"
-              class="hero-dir-arrow"
-              aria-hidden="true"
-            />
+        <div class="hero-promo-head">
+          <div class="hero-promo-heading">
+            <span class="hero-promo-eyebrow">Специальное предложение</span>
           </div>
-          <div class="hero-dir-title">{{ dir.title }}</div>
-        </q-card>
-      </RouterLink>
+        </div>
+
+        <component
+          :is="promoItems[0].external ? 'a' : 'RouterLink'"
+          v-if="promoItems.length"
+          :to="promoItems[0].external ? undefined : promoItems[0].href"
+          :href="promoItems[0].external ? promoItems[0].href : undefined"
+          :target="promoItems[0].external ? '_blank' : undefined"
+          :rel="promoItems[0].external ? 'noopener noreferrer' : undefined"
+          class="hero-promo-item hero-promo-item--solo"
+        >
+          <img
+            v-if="promoItems[0].image"
+            :src="promoItems[0].image"
+            :alt="promoItems[0].title"
+            class="hero-promo-bg"
+            loading="lazy"
+            decoding="async"
+          />
+          <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
+          <span class="hero-promo-overlay"></span>
+          <span class="hero-promo-copy">
+            <span class="hero-promo-item-title">{{ promoItems[0].title }}</span>
+            <span v-if="promoItems[0].text" class="hero-promo-item-text">{{
+              promoItems[0].text
+            }}</span>
+          </span>
+        </component>
+        <div v-else class="hero-promo-empty">
+          Скоро здесь появится специальное предложение.
+        </div>
+      </section>
+
+      <section class="hero-promo hero-promo--placeholder" aria-label="Модуль">
+        <div class="hero-promo-head">
+          <div class="hero-promo-heading">
+            <span class="hero-promo-eyebrow hero-promo-eyebrow--muted"
+              >&nbsp;</span
+            >
+          </div>
+        </div>
+        <div class="hero-promo-empty hero-promo-empty--soft">
+          Модуль готовится к размещению.
+        </div>
+      </section>
+
+      <section class="hero-promo hero-promo--placeholder" aria-label="Модуль">
+        <div class="hero-promo-head">
+          <div class="hero-promo-heading">
+            <span class="hero-promo-eyebrow hero-promo-eyebrow--muted"
+              >&nbsp;</span
+            >
+          </div>
+        </div>
+        <div class="hero-promo-empty hero-promo-empty--soft">
+          Модуль готовится к размещению.
+        </div>
+      </section>
     </aside>
 
     <!-- 1/4: прокручиваемая лента новостей -->
@@ -1185,7 +1202,53 @@ defineExpose({ next, prev, go })
   line-height: 1.35;
 }
 
-/* ------------------------------- направления ------------------------------- */
+/* ------------------------------- правая колонка модулей ------------------------------- */
+
+.hero-side-modules {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: var(--hero-gap);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.hero-side-modules .hero-promo {
+  aspect-ratio: 2 / 1;
+  min-height: 0;
+}
+
+.hero-promo--solo,
+.hero-promo--placeholder {
+  min-height: 0;
+}
+
+.hero-promo-item--solo {
+  flex: 1 1 auto;
+  min-height: 120px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.hero-promo-eyebrow--muted {
+  color: #8a949d;
+}
+
+.hero-promo-empty--soft {
+  color: #9aa5ae;
+}
+
+/* ------------------------------- направления (нижний ряд) ------------------------------- */
+
+.hero-directions-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--hero-gap);
+
+  min-width: 0;
+  min-height: 0;
+}
 
 .hero-directions {
   display: flex;
@@ -1304,6 +1367,26 @@ defineExpose({ next, prev, go })
   text-wrap: balance;
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+
+.hero-directions-row .hero-dir-link {
+  min-width: 0;
+}
+
+.hero-directions-row .hero-dir-card {
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.hero-directions-row .hero-dir-title {
+  font-size: clamp(11px, 0.9vw, 15px);
+  line-height: 1.2;
+}
+
+.hero-directions-row .hero-dir-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
 }
 
 /* ------------------------------- лента новостей ------------------------------- */
@@ -1438,6 +1521,7 @@ defineExpose({ next, prev, go })
   gap: 9px;
 
   min-width: 0;
+  text-align: left;
 }
 
 .hero-news-date {
@@ -1476,6 +1560,7 @@ defineExpose({ next, prev, go })
   font-size: clamp(11px, 0.82vw, 13px);
   font-weight: 700;
   line-height: 1.26;
+  text-align: left;
 
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1533,6 +1618,18 @@ defineExpose({ next, prev, go })
 
   .hero-promo {
     flex: 0 0 auto;
+    min-height: 180px;
+  }
+
+  .hero-side-modules {
+    flex: 0 0 auto;
+    height: auto;
+    grid-template-rows: none;
+    grid-template-columns: 1fr;
+  }
+
+  .hero-directions-row {
+    grid-template-columns: 1fr 1fr;
   }
 
   .hero-directions {
@@ -1558,6 +1655,14 @@ defineExpose({ next, prev, go })
   .hero-stage {
     height: 62vh;
     min-height: 360px;
+  }
+
+  .hero-side-modules {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-directions-row {
+    grid-template-columns: 1fr;
   }
 
   .hero-directions {
