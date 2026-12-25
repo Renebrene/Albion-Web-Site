@@ -594,7 +594,7 @@ def create_video(data: dict) -> dict:
     with get_connection() as conn:
         with conn.transaction():
             row = conn.execute(
-                "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM home_videos"
+                "SELECT COALESCE(MIN(sort_order), 0) - 1 FROM home_videos"
             ).fetchone()
             order = int(row[0]) if row else 0
             new = conn.execute(
