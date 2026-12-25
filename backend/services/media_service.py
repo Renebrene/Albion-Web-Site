@@ -44,10 +44,10 @@ STORAGE_ROOT = PROJECT_DIR / "storage"
 MAX_INPUT_FILE_SIZE = 40 * 1024 * 1024
 MAX_DOCUMENT_FILE_SIZE = 40 * 1024 * 1024
 VIDEO_MAX_INPUT_FILE_SIZE = 100 * 1024 * 1024
-VIDEO_MAX_SIDE = 800
+VIDEO_MAX_SIDE = 480
 VIDEO_PRESET = "medium"
-VIDEO_CRF = 23
-VIDEO_AUDIO_BITRATE = "128k"
+VIDEO_CRF = 28
+VIDEO_AUDIO_BITRATE = "96k"
 VIDEO_PREVIEW_QUALITY = 82
 VIDEO_MAX_DURATION_SECONDS = 600
 VIDEO_MAX_SOURCE_SIDE = 8192
@@ -1637,13 +1637,14 @@ def save_video(
         output_width = max(2, int(source_width * scale) // 2 * 2)
         output_height = max(2, int(source_height * scale) // 2 * 2)
 
+        vf = f"scale={output_width}:{output_height}:flags=lanczos,unsharp=5:5:0.8:5:5:0.0"
         encode = run(
             [
                 "ffmpeg",
                 "-y",
                 "-threads", "2",
                 "-i", str(input_path),
-                "-vf", f"scale={output_width}:{output_height}:flags=lanczos",
+                "-vf", vf,
                 "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264",
                 "-preset", VIDEO_PRESET,
                 "-crf", str(VIDEO_CRF),
@@ -1673,7 +1674,7 @@ def save_video(
                 "-ss", str(selected_preview_time),
                 "-i", str(output_path),
                 "-frames:v", "1",
-                "-vf", f"scale={output_width}:{output_height}:flags=lanczos",
+                "-vf", f"scale={output_width}:{output_height}:flags=lanczos,unsharp=5:5:0.8:5:5:0.0",
                 "-c:v", "libwebp",
                 "-q:v", str(VIDEO_PREVIEW_QUALITY),
                 str(preview_path),
