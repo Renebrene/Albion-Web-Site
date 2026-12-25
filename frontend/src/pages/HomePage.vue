@@ -13,7 +13,7 @@ import HomeSlider from '@/components/home/HomeSlider.vue'
 
 <style scoped>
 .home-page {
-  background: #2a2e34;
-  color: #17212b;
+  background: var(--albion-bg, #f3f5f6);
+  color: var(--albion-text, #17212b);
 }
 </style>

@@ -1,0 +1,1584 @@
+<template>
+  <div
+    class="hero-main"
+    @mouseenter="
+      hovered = true
+      syncAutoplay()
+    "
+    @mouseleave="
+      hovered = false
+      syncAutoplay()
+    "
+  >
+    <!-- ЛЕВАЯ ПОЛОВИНА: слайдер (3/4 высоты) + акционные объявления (1/4) -->
+    <div class="hero-left">
+      <section class="hero-stage" aria-label="Главные предложения">
+        <div
+          class="hero-stage-track"
+          :style="{ transform: `translateX(${-index * 100}%)` }"
+        >
+          <article
+            v-for="(item, hi) in items"
+            :key="item.id || hi"
+            class="hero-stage-slide"
+            :aria-hidden="hi === index ? null : 'true'"
+            :inert="hi === index ? null : true"
+          >
+            <div class="hero-stage-bg" :style="heroBgStyle(hi, item)"></div>
+            <div class="hero-stage-veil"></div>
+
+            <div class="hero-stage-content">
+              <div class="hero-brandline">
+                <span class="hero-eyebrow">
+                  <i aria-hidden="true"></i>
+                  {{ item.eyebrow || 'Группа компаний' }}
+                </span>
+              </div>
+
+              <h2 class="hero-title">{{ item.title || 'АЛЬБИОН' }}</h2>
+
+              <p v-if="item.text" class="hero-text">{{ item.text }}</p>
+
+              <p v-if="item.slogan" class="hero-slogan">{{ item.slogan }}</p>
+
+              <!-- Факты для слайда «Комплексные рекламные решения»:
+                 год основания и количество поверхностей из базы. -->
+              <div v-if="isComplexSlide(item, hi)" class="hero-facts">
+                <div class="hero-fact">
+                  <span>год основания</span>
+                  <b>{{ foundedYear }}</b>
+                </div>
+                <div class="hero-fact">
+                  <span>рекламных поверхностей</span>
+                  <b>{{ surfacesCountLabel }}</b>
+                </div>
+              </div>
+
+              <div
+                v-if="item.extra === 'network_stats' && netStats"
+                class="hero-net"
+              >
+                <div class="hero-net-row hero-net-row--totals">
+                  <div class="hero-net-cell">
+                    <span class="hero-net-label">конструкций</span>
+                    <b class="hero-net-value">{{ netStats.constructions }}</b>
+                  </div>
+                  <div class="hero-net-cell">
+                    <span class="hero-net-label">сторон</span>
+                    <b class="hero-net-value">{{ netStats.sides }}</b>
+                  </div>
+                  <div class="hero-net-cell">
+                    <span class="hero-net-label">поверхностей</span>
+                    <b class="hero-net-value">{{ netStats.surfaces }}</b>
+                  </div>
+                </div>
+
+                <div class="hero-net-row hero-net-row--formats">
+                  <div
+                    v-for="f in netStats.formats || []"
+                    :key="f.name"
+                    class="hero-net-cell"
+                  >
+                    <span class="hero-net-label">{{ f.name }}</span>
+                    <b class="hero-net-value">{{ f.count }}</b>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="itemButtons(item).length" class="hero-actions">
+                <template v-for="btn in itemButtons(item)" :key="btn.key">
+                  <q-btn
+                    v-if="isFormButton(btn)"
+                    unelevated
+                    no-caps
+                    rounded
+                    class="hero-btn"
+                    :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
+                    :label="btn.label"
+                    @click="emit('open-form')"
+                  />
+                  <q-btn
+                    v-else-if="isInternalUrl(btn.url)"
+                    unelevated
+                    no-caps
+                    rounded
+                    class="hero-btn"
+                    :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
+                    :label="btn.label"
+                    :to="btn.url"
+                  />
+                  <q-btn
+                    v-else
+                    unelevated
+                    no-caps
+                    rounded
+                    class="hero-btn"
+                    :class="{ 'hero-btn--ghost': btn.variant === 'ghost' }"
+                    :label="btn.label"
+                    :href="btn.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                </template>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Управление каруселью -->
+        <div v-if="items.length > 1" class="hero-stage-controls">
+          <div class="hero-dots" role="tablist" aria-label="Слайды">
+            <button
+              v-for="(item, i) in items"
+              :key="item.id || i"
+              type="button"
+              class="hero-dot"
+              :class="{ 'is-active': i === index }"
+              :aria-label="`Слайд ${i + 1}`"
+              :aria-current="i === index ? 'true' : null"
+              role="tab"
+              @click="go(i)"
+            ></button>
+          </div>
+
+          <span class="hero-counter">
+            {{ String(index + 1).padStart(2, '0') }} /
+            {{ String(items.length).padStart(2, '0') }}
+          </span>
+
+          <div class="hero-nav">
+            <q-btn
+              round
+              dense
+              flat
+              class="hero-nav-btn"
+              icon="chevron_left"
+              aria-label="Предыдущий слайд"
+              @click="prev"
+            />
+            <q-btn
+              round
+              dense
+              flat
+              class="hero-nav-btn"
+              icon="chevron_right"
+              aria-label="Следующий слайд"
+              @click="next"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Модуль специальных предложений под hero-слайдером -->
+      <section class="hero-promo" aria-label="Специальные предложения">
+        <div class="hero-promo-head">
+          <div class="hero-promo-heading">
+            <span class="hero-promo-eyebrow">Специальные предложения</span>
+          </div>
+          <q-btn
+            flat
+            dense
+            no-caps
+            class="hero-promo-all"
+            label="Все новости"
+            to="/novosti"
+            icon-right="arrow_forward"
+          />
+        </div>
+
+        <div v-if="promoItems.length" class="hero-promo-list">
+          <component
+            :is="item.external ? 'a' : 'RouterLink'"
+            v-for="item in promoItems"
+            :key="item.id"
+            :to="item.external ? undefined : item.href"
+            :href="item.external ? item.href : undefined"
+            :target="item.external ? '_blank' : undefined"
+            :rel="item.external ? 'noopener noreferrer' : undefined"
+            class="hero-promo-item"
+          >
+            <img
+              v-if="item.image"
+              :src="item.image"
+              :alt="item.title"
+              class="hero-promo-bg"
+              loading="lazy"
+              decoding="async"
+            />
+            <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
+            <span class="hero-promo-overlay"></span>
+            <span class="hero-promo-copy">
+              <span class="hero-promo-item-title">{{ item.title }}</span>
+              <span v-if="item.text" class="hero-promo-item-text">{{
+                item.text
+              }}</span>
+            </span>
+          </component>
+        </div>
+
+        <div v-else class="hero-promo-empty">
+          Новые акции и специальные предложения скоро появятся.
+        </div>
+      </section>
+    </div>
+
+    <!-- 1/4: направления деятельности -->
+    <aside class="hero-directions" aria-label="Направления">
+      <RouterLink
+        v-for="dir in DIRECTIONS"
+        :key="dir.title"
+        :to="dir.to"
+        class="hero-dir-link"
+      >
+        <q-card flat class="hero-dir-card" v-ripple>
+          <div class="hero-dir-top">
+            <span class="hero-dir-icon">
+              <q-icon :name="dir.icon" size="22px" />
+            </span>
+            <q-icon
+              name="arrow_outward"
+              size="20px"
+              class="hero-dir-arrow"
+              aria-hidden="true"
+            />
+          </div>
+          <div class="hero-dir-title">{{ dir.title }}</div>
+        </q-card>
+      </RouterLink>
+    </aside>
+
+    <!-- 1/4: прокручиваемая лента новостей -->
+    <aside class="hero-news" aria-label="Новости">
+      <div class="hero-news-head">
+        <span class="hero-news-head-title">Новости</span>
+        <q-btn
+          flat
+          dense
+          no-caps
+          class="hero-news-all"
+          label="Все"
+          to="/novosti"
+          icon-right="arrow_forward"
+        />
+      </div>
+
+      <div class="hero-news-scroll">
+        <RouterLink
+          v-for="item in newsItems"
+          :key="item.slug || item.id"
+          :to="`/novosti/${item.slug}`"
+          class="hero-news-item"
+        >
+          <q-img
+            v-if="thumbFor(item)"
+            :src="thumbFor(item)"
+            :alt="item.title"
+            fit="cover"
+            ratio="1"
+            class="hero-news-thumb"
+          />
+          <span v-else class="hero-news-thumb hero-news-thumb--empty">
+            <q-icon name="newspaper" size="20px" />
+          </span>
+
+          <span class="hero-news-body">
+            <span
+              v-if="item._day"
+              class="hero-news-date"
+              :aria-label="`${item._day} ${item._month}`"
+            >
+              <b class="hero-news-day">{{ item._day }}</b>
+              <span class="hero-news-month">{{ item._month }}</span>
+            </span>
+            <span class="hero-news-title">{{ item.title }}</span>
+          </span>
+        </RouterLink>
+
+        <div v-if="!newsItems.length" class="hero-news-empty">
+          Новостей пока нет
+        </div>
+      </div>
+    </aside>
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+
+import { normalizeMedia } from '../news/NewsMediaCarousel.vue'
+import { isFormButton, itemButtons } from './slides/slideButtons'
+
+const props = defineProps({
+  items: {
+    type: Array,
+    default: () => []
+  },
+  news: {
+    type: Array,
+    default: () => []
+  },
+  promos: {
+    type: Array,
+    default: () => []
+  },
+  about: {
+    type: Object,
+    default: null
+  },
+  netStats: {
+    type: Object,
+    default: null
+  }
+})
+
+const emit = defineEmits(['open-form'])
+
+const index = ref(0)
+
+/* Направления: четыре прямоугольных модуля по 1/4 ширины. */
+const DIRECTIONS = [
+  {
+    title: 'Размещение наружной рекламы',
+    icon: 'campaign',
+    to: '/vozmozhnosti'
+  },
+  {
+    title: 'Изготовление и монтаж вывесок',
+    icon: 'construction',
+    to: '/napravleniya'
+  },
+  {
+    title: 'Светофорные объекты и инсталляции',
+    icon: 'traffic',
+    to: '/informaciya?tab=37'
+  },
+  {
+    title: 'Цифровая полиграфия',
+    icon: 'print',
+    to: '/napravleniya'
+  }
+]
+
+function isInternalUrl(url) {
+  return String(url || '').startsWith('/')
+}
+
+/* Слайд «Комплексные рекламные решения» — факты с данными из БД. */
+function isComplexSlide(item, hi) {
+  return hi === 0 || /комплексные\s+рекламные\s+решения/i.test(item?.text || '')
+}
+
+const foundedYear = computed(() => {
+  const stats = props.about?.stats
+  const founding = Array.isArray(stats)
+    ? stats.find(s => /основан/i.test(String(s?.label || '')))
+    : null
+
+  if (founding?.value) {
+    return String(founding.value)
+  }
+
+  const fromEyebrow = String(props.about?.eyebrow || '').match(
+    /\b(19|20)\d{2}\b/
+  )
+  return fromEyebrow ? fromEyebrow[0] : '1995'
+})
+
+function formatNumber(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return String(value ?? '—')
+  return String(Math.round(number)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+}
+
+const surfacesCountLabel = computed(() => {
+  const count = props.netStats?.surfaces
+  return count === undefined || count === null ? '—' : formatNumber(count)
+})
+
+const MONTHS_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'май',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек'
+]
+
+/* Дата новости: крупное число и короткое название месяца под ним. */
+function newsDateParts(item) {
+  const value = item?.published_at || item?.date
+  if (!value) return { day: '', month: '' }
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return { day: '', month: '' }
+
+  return {
+    day: String(date.getDate()),
+    month: MONTHS_SHORT[date.getMonth()] || ''
+  }
+}
+
+/* Новости: мини-фото (вариант thumb/card), дата и заголовок. */
+const newsItems = computed(() =>
+  [...props.news]
+    .filter(item => item && item.slug)
+    .sort((a, b) => {
+      const da = new Date(a.published_at || a.date || 0).getTime()
+      const db = new Date(b.published_at || b.date || 0).getTime()
+      return db - da
+    })
+    .map(item => {
+      const media = normalizeMedia(item.media, ['thumb', 'card'])
+      const cover = media.find(entry => entry.isCover) || media[0]
+
+      return {
+        ...item,
+        _thumb: cover?.url || '',
+        ...newsDateParts(item)
+      }
+    })
+)
+
+/* Специальные предложения: отдельная сущность из админки.
+   Фолбэк на отмеченные новости, если промо ещё не заведены. */
+const promoItems = computed(() => {
+  const direct = (props.promos || [])
+    .filter(item => item && (item.title || item.image))
+    .map(item => ({
+      id: item.id,
+      title: item.title || '',
+      text: item.text || '',
+      href: isInternalUrl(item.url) ? item.url : item.url || '',
+      image: item.image || '',
+      external: Boolean(item.url) && !isInternalUrl(item.url)
+    }))
+
+  if (direct.length) {
+    return direct.slice(0, 2)
+  }
+
+  const featured = newsItems.value.filter(item => item.is_featured)
+  return (featured.length ? featured : newsItems.value)
+    .slice(0, 2)
+    .map(item => ({
+      id: item.id,
+      title: item.title || '',
+      text: '',
+      href: `/novosti/${item.slug}`,
+      image: item._thumb || '',
+      external: false
+    }))
+})
+
+function thumbFor(item) {
+  return item?._thumb || ''
+}
+
+/* ---------------- Карусель: переключение и автопрокрутка ---------------- */
+
+function count() {
+  return props.items.length
+}
+
+function go(i) {
+  const total = count()
+  if (!total) return
+  index.value = ((i % total) + total) % total
+  restartAutoplay()
+}
+
+function next() {
+  if (count() > 1) go(index.value + 1)
+}
+
+function prev() {
+  if (count() > 1) go(index.value - 1)
+}
+
+const AUTOPLAY_MS = 8000
+const hovered = ref(false)
+let timer = null
+let mounted = false
+
+const prefersReducedMotion = ref(false)
+let reduceQuery = null
+
+if (typeof window !== 'undefined' && window.matchMedia) {
+  reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  prefersReducedMotion.value = reduceQuery.matches
+}
+
+function paused() {
+  return (
+    hovered.value ||
+    (typeof document !== 'undefined' && document.hidden) ||
+    prefersReducedMotion.value
+  )
+}
+
+function syncAutoplay() {
+  if (paused()) {
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
+    return
+  }
+
+  restartAutoplay()
+}
+
+function restartAutoplay() {
+  if (!mounted) return
+
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+
+  if (paused() || count() < 2) return
+
+  timer = setInterval(() => {
+    index.value = (index.value + 1) % count()
+  }, AUTOPLAY_MS)
+}
+
+function onVisibilityChange() {
+  syncAutoplay()
+}
+
+function onReduceMotionChange(event) {
+  prefersReducedMotion.value = event.matches
+  syncAutoplay()
+}
+
+/* Ленивая загрузка фонов: текущий и следующий кадры. */
+const loadedBgs = reactive(new Set())
+
+function markBg(i) {
+  const total = count()
+  if (!total) return
+  loadedBgs.add(((i % total) + total) % total)
+  loadedBgs.add((((i + 1) % total) + total) % total)
+}
+
+function heroBgStyle(hi, item) {
+  if (item?.image && loadedBgs.has(hi)) {
+    return { backgroundImage: `url('${item.image}')` }
+  }
+  return undefined
+}
+
+watch(index, value => markBg(value))
+watch(
+  () => props.items.length,
+  () => {
+    index.value = 0
+    loadedBgs.clear()
+    markBg(0)
+    restartAutoplay()
+  }
+)
+
+watch(prefersReducedMotion, syncAutoplay)
+
+onMounted(() => {
+  mounted = true
+  markBg(index.value)
+  reduceQuery?.addEventListener?.('change', onReduceMotionChange)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  restartAutoplay()
+})
+
+onBeforeUnmount(() => {
+  mounted = false
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+  reduceQuery?.removeEventListener?.('change', onReduceMotionChange)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+})
+
+defineExpose({ next, prev, go })
+</script>
+
+<style scoped>
+.hero-main {
+  --hero-gap: clamp(8px, 0.8vw, 14px);
+
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--hero-gap);
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  padding: var(--hero-gap);
+
+  overflow: hidden;
+
+  background: var(--albion-bg, #f3f5f6);
+  color: var(--albion-text, #17212b);
+}
+
+/* ------------------------------- левая половина ------------------------------- */
+
+.hero-left {
+  display: grid;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
+  gap: var(--hero-gap);
+
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.hero-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--albion-radius-cards, 18px);
+  background: #121b23;
+  box-shadow: 0 14px 34px rgba(23, 33, 43, 0.12);
+}
+
+.hero-stage-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.7s cubic-bezier(0.65, 0.05, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-stage-slide {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hero-stage-bg {
+  position: absolute;
+  inset: 0;
+
+  background-color: #14202a;
+  background-image:
+    radial-gradient(
+      circle at 78% 18%,
+      rgba(225, 42, 31, 0.35),
+      transparent 46%
+    ),
+    linear-gradient(135deg, #1d2c38 0%, #0e151b 62%, #121b23 100%);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+
+  transition: transform 1.1s ease;
+}
+
+.hero-stage-slide[aria-hidden='true'] .hero-stage-bg {
+  transform: scale(1.04);
+}
+
+.hero-stage-veil {
+  position: absolute;
+  inset: 0;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(5, 10, 14, 0.92) 0%,
+      rgba(5, 10, 14, 0.68) 48%,
+      rgba(5, 10, 14, 0.2) 100%
+    ),
+    linear-gradient(0deg, rgba(5, 10, 14, 0.78) 0%, transparent 46%);
+}
+
+.hero-stage-content {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+
+  gap: clamp(10px, 1.3vh, 16px);
+
+  height: 100%;
+  min-height: 0;
+
+  padding: clamp(20px, 2.8vw, 48px);
+  padding-bottom: clamp(62px, 7.5vh, 82px);
+
+  overflow: hidden;
+}
+
+.hero-brandline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 7px 14px;
+
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+
+  color: rgba(255, 255, 255, 0.92);
+
+  font-size: clamp(10px, 0.72vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hero-eyebrow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--albion-accent, #e12a1f);
+  box-shadow: 0 0 0 4px rgba(225, 42, 31, 0.2);
+}
+
+.hero-title {
+  margin: 0;
+
+  color: #fff;
+
+  font-size: clamp(32px, 3.8vw, 68px);
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.015em;
+}
+
+.hero-text {
+  margin: 0;
+  max-width: 34em;
+
+  color: rgba(255, 255, 255, 0.86);
+
+  font-size: clamp(13px, 1.05vw, 18px);
+  line-height: 1.48;
+}
+
+.hero-slogan {
+  margin: 0;
+  max-width: 26em;
+
+  color: #fff;
+
+  font-size: clamp(15px, 1.35vw, 23px);
+  font-weight: 800;
+  line-height: 1.18;
+}
+
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hero-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  min-width: 132px;
+  padding: 10px 16px;
+
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+
+  background: rgba(10, 16, 21, 0.46);
+  backdrop-filter: blur(8px);
+}
+
+.hero-fact b {
+  color: #fff;
+  font-size: clamp(22px, 2.1vw, 34px);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.hero-fact span {
+  color: rgba(255, 255, 255, 0.66);
+  font-size: clamp(9px, 0.72vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-net {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 12px 16px;
+
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+
+  background: rgba(10, 16, 21, 0.46);
+  backdrop-filter: blur(8px);
+}
+
+.hero-net-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(14px, 1.8vw, 28px);
+}
+
+.hero-net-row--formats {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-net-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hero-net-label {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: clamp(8px, 0.65vw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-net-value {
+  color: #fff;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.hero-net-row--totals .hero-net-value {
+  font-size: clamp(20px, 1.9vw, 30px);
+}
+
+.hero-net-row--formats .hero-net-value {
+  font-size: clamp(14px, 1.2vw, 18px);
+  font-weight: 800;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.hero-actions :deep(.hero-btn) {
+  min-height: 42px;
+  padding: 0 22px;
+
+  border: 0;
+  border-radius: 999px;
+
+  background: var(--albion-accent, #e12a1f);
+  color: #fff;
+
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.hero-actions :deep(.hero-btn--ghost) {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+/* Управление каруселью */
+.hero-stage-controls {
+  position: absolute;
+  left: clamp(20px, 2.8vw, 48px);
+  right: clamp(20px, 2.8vw, 48px);
+  bottom: clamp(14px, 2vh, 22px);
+  z-index: 3;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-dots {
+  display: flex;
+  gap: 2px;
+}
+
+/* Хит-зона 24×24, видимая точка 8px. */
+.hero-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hero-dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.34);
+  transition:
+    background 0.15s ease,
+    width 0.15s ease;
+}
+
+.hero-dot.is-active::after {
+  width: 22px;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.hero-counter {
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.hero-nav {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.hero-nav :deep(.hero-nav-btn) {
+  width: 36px;
+  height: 36px;
+
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.hero-nav :deep(.hero-nav-btn:hover) {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+/* --------------------------- специальные предложения --------------------------- */
+
+.hero-promo {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: clamp(10px, 0.9vw, 15px) clamp(12px, 1vw, 16px);
+
+  overflow: hidden;
+
+  border: 1px solid #e5e9ec;
+  border-radius: var(--albion-radius-cards, 16px);
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(23, 33, 43, 0.05);
+}
+
+.hero-promo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  flex: 0 0 auto;
+
+  margin-bottom: 8px;
+}
+
+.hero-promo-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hero-promo-eyebrow {
+  color: #17212b;
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.hero-promo-all {
+  color: #5b6873;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.hero-promo-all:hover {
+  color: var(--albion-accent, #e12a1f);
+}
+
+.hero-promo-list {
+  display: flex;
+  gap: 10px;
+
+  flex: 1 1 auto;
+  min-height: 0;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 33, 43, 0.18) transparent;
+}
+
+.hero-promo-list::-webkit-scrollbar {
+  height: 4px;
+}
+
+.hero-promo-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(23, 33, 43, 0.18);
+}
+
+.hero-promo-item {
+  position: relative;
+
+  display: flex;
+  align-items: flex-end;
+
+  flex: 0 0 calc(50% - 5px);
+  min-width: 180px;
+  min-height: 0;
+
+  overflow: hidden;
+
+  border: 1px solid #dde3e7;
+  border-radius: 12px;
+  background: #2a343d;
+
+  color: #fff;
+  text-decoration: none;
+
+  scroll-snap-align: start;
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.hero-promo-item:hover,
+.hero-promo-item:focus-visible {
+  border-color: rgba(225, 42, 31, 0.45);
+  box-shadow: 0 10px 22px rgba(23, 33, 43, 0.16);
+  transform: translateY(-1px);
+}
+
+.hero-promo-bg {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+
+  background: linear-gradient(135deg, #49545d, #1d2730);
+}
+
+.hero-promo-bg--empty {
+  display: block;
+}
+
+.hero-promo-overlay {
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    180deg,
+    rgba(10, 14, 18, 0.08) 0%,
+    rgba(10, 14, 18, 0.18) 30%,
+    rgba(10, 14, 18, 0.78) 100%
+  );
+}
+
+.hero-promo-copy {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 14px 12px 10px;
+  min-width: 0;
+}
+
+.hero-promo-item-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  color: #fff;
+  font-size: clamp(12px, 0.95vw, 15px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.hero-promo-item-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.hero-promo-empty {
+  display: flex;
+  align-items: center;
+
+  flex: 1 1 auto;
+  min-height: 0;
+
+  color: #7b8791;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* ------------------------------- направления ------------------------------- */
+
+.hero-directions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hero-gap);
+
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.hero-dir-link {
+  flex: 1 1 0;
+  min-height: 0;
+
+  display: flex;
+
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero-dir-link :deep(.hero-dir-card) {
+  flex: 1 1 auto;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: clamp(14px, 1.5vw, 24px);
+
+  overflow: hidden;
+
+  border: 1px solid #e5e9ec;
+  border-radius: var(--albion-radius-cards, 16px);
+
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(225, 42, 31, 0.06),
+      transparent 55%
+    ),
+    #fff;
+
+  color: #17212b;
+
+  box-shadow: 0 10px 24px rgba(23, 33, 43, 0.05);
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hero-dir-link:hover :deep(.hero-dir-card),
+.hero-dir-link:focus-visible :deep(.hero-dir-card) {
+  border-color: rgba(225, 42, 31, 0.28);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(225, 42, 31, 0.12),
+      transparent 60%
+    ),
+    #fff;
+  box-shadow: 0 14px 30px rgba(225, 42, 31, 0.1);
+  transform: translateY(-2px);
+}
+
+.hero-dir-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hero-dir-icon {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 auto;
+
+  width: 42px;
+  height: 42px;
+
+  border-radius: 12px;
+
+  background: var(--albion-accent, #e12a1f);
+  color: #fff;
+
+  box-shadow: 0 8px 18px rgba(225, 42, 31, 0.26);
+}
+
+.hero-dir-arrow {
+  color: #9aa5ae;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.hero-dir-link:hover .hero-dir-arrow {
+  color: var(--albion-accent, #e12a1f);
+  transform: translate(2px, -2px);
+}
+
+.hero-dir-title {
+  color: #17212b;
+
+  font-size: clamp(14px, 1.22vw, 21px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* ------------------------------- лента новостей ------------------------------- */
+
+.hero-news {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+
+  overflow: hidden;
+
+  border: 1px solid #e5e9ec;
+  border-radius: var(--albion-radius-cards, 16px);
+
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(23, 33, 43, 0.05);
+}
+
+.hero-news-head {
+  flex: 0 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  padding: clamp(12px, 1.2vw, 18px) clamp(12px, 1.2vw, 20px)
+    clamp(8px, 0.8vw, 12px);
+
+  border-bottom: 1px solid #edf0f2;
+}
+
+.hero-news-head-title {
+  color: #17212b;
+  font-size: clamp(12px, 0.95vw, 15px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hero-news-all {
+  color: #6b7882;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.hero-news-all:hover {
+  color: var(--albion-accent, #e12a1f);
+}
+
+.hero-news-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  padding: 6px clamp(6px, 0.5vw, 10px) 10px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+
+  /* Едва видимый скроллбар ленты новостей. */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 33, 43, 0.14) transparent;
+}
+
+.hero-news-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.hero-news-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hero-news-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(23, 33, 43, 0.12);
+}
+
+.hero-news-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(23, 33, 43, 0.26);
+}
+
+.hero-news-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 7px 8px;
+
+  border-radius: 12px;
+
+  color: inherit;
+  text-decoration: none;
+
+  transition: background 0.15s ease;
+}
+
+.hero-news-item:hover,
+.hero-news-item:focus-visible {
+  background: #f4f6f8;
+}
+
+.hero-news-thumb {
+  flex: 0 0 auto;
+
+  width: 46px;
+  height: 46px;
+
+  border-radius: 10px;
+  overflow: hidden;
+
+  background: #eef1f3;
+}
+
+.hero-news-thumb--empty {
+  display: grid;
+  place-items: center;
+
+  color: #9aa5ae;
+}
+
+.hero-news-body {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  min-width: 0;
+}
+
+.hero-news-date {
+  flex: 0 0 auto;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+
+  color: #17212b;
+  line-height: 1;
+}
+
+.hero-news-day {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.hero-news-month {
+  margin-top: 3px;
+
+  color: #7c8892;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hero-news-title {
+  color: #17212b;
+
+  font-size: clamp(11px, 0.82vw, 13px);
+  font-weight: 700;
+  line-height: 1.26;
+
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero-news-empty {
+  padding: 20px 10px;
+  color: #8a959e;
+  font-size: 12px;
+}
+
+/* ------------------------------- адаптив ------------------------------- */
+
+@media (max-width: 1100px) {
+  .hero-main {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hero-dir-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hero-promo-item {
+    flex-basis: min(280px, 78%);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    padding: 10px;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .hero-left {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    gap: 10px;
+  }
+
+  .hero-stage {
+    flex: 0 0 auto;
+    height: 56vh;
+    min-height: 380px;
+  }
+
+  .hero-promo {
+    flex: 0 0 auto;
+  }
+
+  .hero-directions {
+    flex: 0 0 auto;
+    height: auto;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .hero-dir-link {
+    min-height: 118px;
+  }
+
+  .hero-news {
+    flex: 0 0 auto;
+    height: 320px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-stage {
+    height: 62vh;
+    min-height: 360px;
+  }
+
+  .hero-directions {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-dir-link {
+    min-height: 96px;
+  }
+
+  .hero-promo-item {
+    flex-basis: 86%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage-track {
+    transition: none;
+  }
+
+  .hero-nav :deep(.hero-nav-btn),
+  .hero-dir-link :deep(.hero-dir-card),
+  .hero-dir-arrow {
+    transition: none;
+  }
+}
+</style>

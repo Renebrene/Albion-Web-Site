@@ -4,7 +4,7 @@
       <div>
         <div class="eyebrow">АДМИНИСТРАЦИЯ</div>
         <h1>ГЛАВНАЯ СТРАНИЦА</h1>
-        <p>Вертикальные слайды и горизонтальные карточки верхнего слайда.</p>
+        <p>Слайды, специальные предложения, города/районы и сообщения формы.</p>
       </div>
 
       <div class="header-actions">
@@ -29,718 +29,878 @@
     <p v-if="error" class="error-text">{{ error }}</p>
     <p v-if="success" class="success-text">{{ success }}</p>
 
-    <div class="toolbar">
-      <q-btn
-        color="primary"
-        no-caps
-        icon="add"
-        label="Добавить слайд"
-        @click="addSlide"
-      />
-      <span class="hint">
-        Верхний слайд (★) листается горизонтальными карточками по стрелкам и
-        автоматически раз в 8 сек.
-      </span>
-    </div>
-
-    <div
-      v-for="(slide, slideIndex) in slides"
-      :key="slide.id"
-      class="slide-card"
-      :class="{ 'is-hero': slide.is_hero }"
+    <q-tabs
+      v-model="tab"
+      dense
+      no-caps
+      align="left"
+      class="home-tabs"
+      active-color="primary"
+      indicator-color="primary"
     >
-      <div class="slide-head">
-        <span class="slide-order">#{{ slideIndex + 1 }}</span>
-        <span v-if="slide.is_hero" class="badge badge-hero">★ верхний</span>
-        <span
-          class="badge"
-          :class="slide.is_active ? 'badge-on' : 'badge-off'"
-          >{{ slide.is_active ? 'активен' : 'скрыт' }}</span
-        >
+      <q-tab name="slides" label="Слайды" />
+      <q-tab name="promos" label="Специальные предложения" />
+      <q-tab name="geo" label="Города и сообщения" />
+    </q-tabs>
 
-        <span class="slide-head-actions">
-          <q-btn
-            flat
-            dense
-            round
-            icon="arrow_upward"
-            title="Выше"
-            :disable="slideIndex === 0"
-            @click="moveSlide(slide, -1)"
-          />
-          <q-btn
-            flat
-            dense
-            round
-            icon="arrow_downward"
-            title="Ниже"
-            :disable="slideIndex === slides.length - 1"
-            @click="moveSlide(slide, 1)"
-          />
-          <q-btn
-            flat
-            dense
-            no-caps
-            label="Сделать верхним"
-            :disable="slide.is_hero"
-            @click="setHero(slide)"
-          />
-          <q-btn
-            flat
-            dense
-            no-caps
-            :label="slide.is_active ? 'Скрыть' : 'Показать'"
-            @click="toggleActive(slide)"
-          />
-          <q-btn
-            color="negative"
-            flat
-            dense
-            no-caps
-            label="Удалить"
-            @click="removeSlide(slide)"
-          />
+    <div v-show="tab === 'slides'">
+      <div class="toolbar">
+        <q-btn
+          color="primary"
+          no-caps
+          icon="add"
+          label="Добавить слайд"
+          @click="addSlide"
+        />
+        <span class="hint">
+          Верхний слайд (★) листается горизонтальными карточками по стрелкам и
+          автоматически раз в 8 сек.
         </span>
       </div>
 
-      <div class="grid">
-        <label class="field">
-          <span>Тип слайда</span>
-          <q-select
-            v-model="slide.kind"
-            :options="KIND_OPTIONS"
-            dense
-            outlined
-            emit-value
-            map-options
-          />
-        </label>
+      <div
+        v-for="(slide, slideIndex) in slides"
+        :key="slide.id"
+        class="slide-card"
+        :class="{ 'is-hero': slide.is_hero }"
+      >
+        <div class="slide-head">
+          <span class="slide-order">#{{ slideIndex + 1 }}</span>
+          <span v-if="slide.is_hero" class="badge badge-hero">★ верхний</span>
+          <span
+            class="badge"
+            :class="slide.is_active ? 'badge-on' : 'badge-off'"
+            >{{ slide.is_active ? 'активен' : 'скрыт' }}</span
+          >
 
-        <label class="field">
-          <span>Заголовок</span>
-          <q-input v-model="slide.title" dense outlined />
-        </label>
-
-        <label class="field">
-          <span>Текст</span>
-          <q-input
-            v-model="slide.text"
-            dense
-            outlined
-            type="textarea"
-            autogrow
-          />
-        </label>
-
-        <label class="field">
-          <span>Текст кнопки</span>
-          <q-input
-            v-model="slide.button_label"
-            dense
-            outlined
-            placeholder="Оставить заявку"
-          />
-        </label>
-
-        <label class="field">
-          <span>Ссылка кнопки</span>
-          <q-input
-            v-model="slide.button_url"
-            dense
-            outlined
-            placeholder="/vozmozhnosti"
-          />
-        </label>
-      </div>
-
-      <!-- Баннер-дорога: код и настройки — в отдельной закладке. -->
-      <div v-if="slide.kind === 'road-banner'" class="banner-link">
-        <div class="items-title">Баннер-дорога</div>
-        <p class="hint">
-          Код поведения, ракурс камеры и остальные настройки — в отдельной
-          закладке «Баннер-дорога».
-        </p>
-        <q-btn
-          color="primary"
-          no-caps
-          label="Открыть «Баннер-дорога»"
-          @click="router.push('/administration/roadrunner?tab=banner')"
-        />
-      </div>
-
-      <div class="photo-row">
-        <div
-          class="photo-preview"
-          :style="
-            slidePreviewImage(slide)
-              ? { backgroundImage: `url('${slidePreviewImage(slide)}')` }
-              : undefined
-          "
-        >
-          <span v-if="!slidePreviewImage(slide)">нет фото</span>
-        </div>
-
-        <div class="photo-actions">
-          <MediaSourceButtons
-            dense
-            section="Слайдеры"
-            @pick="p => pickSlideImage(slide, p)"
-            @notify="onMediaNotify"
-          />
-          <q-btn
-            v-if="slidePreviewImage(slide)"
-            flat
-            dense
-            no-caps
-            label="Убрать фото"
-            @click="clearSlidePhoto(slide)"
-          />
-        </div>
-      </div>
-
-      <div class="save-row">
-        <q-btn
-          color="primary"
-          no-caps
-          label="Сохранить слайд"
-          :loading="savingKey === `slide-${slide.id}`"
-          :disable="!dirty"
-          @click="saveSlide(slide)"
-        />
-      </div>
-
-      <!-- Кнопки слайда (у верхнего hero кнопки задаются у карточек) -->
-      <div v-if="!slide.is_hero" class="buttons-block">
-        <div class="items-title">
-          Кнопки
-          <q-btn
-            flat
-            dense
-            no-caps
-            icon="add"
-            label="Добавить кнопку"
-            @click="addSlideButton(slide)"
-          />
-        </div>
-
-        <div v-for="btn in slide.buttons" :key="btn.id" class="button-row">
-          <q-input
-            v-model="btn.label"
-            dense
-            outlined
-            placeholder="Текст кнопки"
-            class="btn-label"
-          />
-          <q-input
-            v-model="btn.url"
-            dense
-            outlined
-            placeholder="/vozmozhnosti или #form"
-            class="btn-url"
-          />
-          <q-select
-            v-model="btn.variant"
-            :options="BUTTON_VARIANTS"
-            emit-value
-            map-options
-            dense
-            outlined
-            class="btn-variant"
-          />
-          <q-btn
-            outline
-            dense
-            no-caps
-            label="Сохранить"
-            :loading="savingKey === `btn-${btn.id}`"
-            :disable="!dirty"
-            @click="saveButton(btn)"
-          />
-          <q-btn
-            color="negative"
-            flat
-            dense
-            no-caps
-            label="Удалить"
-            @click="removeButton(btn)"
-          />
-        </div>
-
-        <div v-if="!(slide.buttons && slide.buttons.length)" class="hint">
-          Кнопок нет — показывается стандартная кнопка слайда.
-        </div>
-      </div>
-
-      <!-- Карточки верхнего слайда -->
-      <div v-if="slide.is_hero" class="items-block">
-        <div class="items-title">
-          Горизонтальные карточки
-          <q-btn
-            flat
-            dense
-            no-caps
-            icon="add"
-            label="Добавить"
-            @click="addItem(slide)"
-          />
-        </div>
-
-        <div
-          v-for="(item, itemIndex) in slide.items"
-          :key="item.id"
-          class="item-card"
-        >
-          <div class="slide-head">
-            <span class="slide-order">карточка {{ itemIndex + 1 }}</span>
-            <span class="slide-head-actions">
-              <q-btn
-                flat
-                dense
-                round
-                icon="arrow_upward"
-                title="Выше"
-                :disable="itemIndex === 0"
-                @click="moveItem(slide, item, -1)"
-              />
-              <q-btn
-                flat
-                dense
-                round
-                icon="arrow_downward"
-                title="Ниже"
-                :disable="itemIndex === slide.items.length - 1"
-                @click="moveItem(slide, item, 1)"
-              />
-              <q-btn
-                color="negative"
-                flat
-                dense
-                no-caps
-                label="Удалить"
-                @click="removeItem(slide, item)"
-              />
-            </span>
-          </div>
-
-          <div class="grid">
-            <label class="field">
-              <span>Надзаголовок</span>
-              <q-input
-                v-model="item.eyebrow"
-                dense
-                outlined
-                placeholder="Группа компаний"
-              />
-            </label>
-            <label class="field">
-              <span>Название/заголовок</span>
-              <q-input
-                v-model="item.title"
-                dense
-                outlined
-                placeholder="АЛЬБИОН"
-              />
-            </label>
-            <label class="field">
-              <span>Слоган (крупно)</span>
-              <q-input v-model="item.slogan" dense outlined />
-            </label>
-            <label class="field">
-              <span>Описание</span>
-              <q-input
-                v-model="item.text"
-                dense
-                outlined
-                type="textarea"
-                autogrow
-              />
-            </label>
-            <label class="field">
-              <span>Кнопка 1: текст</span>
-              <q-input v-model="item.button_label" dense outlined />
-            </label>
-            <label class="field">
-              <span>Кнопка 1: ссылка</span>
-              <q-input
-                v-model="item.button_url"
-                dense
-                outlined
-                placeholder="/vozmozhnosti"
-              />
-            </label>
-            <label class="field">
-              <span>Кнопка 2: текст</span>
-              <q-input v-model="item.button2_label" dense outlined />
-            </label>
-            <label class="field">
-              <span>Кнопка 2: ссылка</span>
-              <q-input
-                v-model="item.button2_url"
-                dense
-                outlined
-                placeholder="#form"
-              />
-            </label>
-            <label class="field">
-              <span>Доп. блок</span>
-              <q-select
-                v-model="item.extra"
-                :options="EXTRA_OPTIONS"
-                emit-value
-                map-options
-                dense
-                outlined
-              />
-            </label>
-          </div>
-
-          <div class="photo-row">
-            <div
-              class="photo-preview"
-              :style="
-                item.image
-                  ? { backgroundImage: `url('${item.image}')` }
-                  : undefined
-              "
-            >
-              <span v-if="!item.image">нет фото</span>
-            </div>
-
-            <div class="photo-actions">
-              <MediaSourceButtons
-                dense
-                section="Слайдеры"
-                @pick="
-                  p => {
-                    item.image = p.url
-                    saveItem(item)
-                  }
-                "
-                @notify="onMediaNotify"
-              />
-              <q-btn
-                v-if="item.image"
-                flat
-                dense
-                no-caps
-                label="Убрать фото"
-                @click="clearItemPhoto(item)"
-              />
-            </div>
-          </div>
-
-          <div class="save-row">
+          <span class="slide-head-actions">
             <q-btn
-              outline
+              flat
+              dense
+              round
+              icon="arrow_upward"
+              title="Выше"
+              :disable="slideIndex === 0"
+              @click="moveSlide(slide, -1)"
+            />
+            <q-btn
+              flat
+              dense
+              round
+              icon="arrow_downward"
+              title="Ниже"
+              :disable="slideIndex === slides.length - 1"
+              @click="moveSlide(slide, 1)"
+            />
+            <q-btn
+              flat
+              dense
               no-caps
-              label="Сохранить карточку"
-              :loading="savingKey === `item-${item.id}`"
-              :disable="!dirty"
-              @click="saveItem(item)"
+              label="Сделать верхним"
+              :disable="slide.is_hero"
+              @click="setHero(slide)"
+            />
+            <q-btn
+              flat
+              dense
+              no-caps
+              :label="slide.is_active ? 'Скрыть' : 'Показать'"
+              @click="toggleActive(slide)"
+            />
+            <q-btn
+              color="negative"
+              flat
+              dense
+              no-caps
+              label="Удалить"
+              @click="removeSlide(slide)"
+            />
+          </span>
+        </div>
+
+        <div class="grid">
+          <label class="field">
+            <span>Тип слайда</span>
+            <q-select
+              v-model="slide.kind"
+              :options="KIND_OPTIONS"
+              dense
+              outlined
+              emit-value
+              map-options
+            />
+          </label>
+
+          <label class="field">
+            <span>Заголовок</span>
+            <q-input v-model="slide.title" dense outlined />
+          </label>
+
+          <label class="field">
+            <span>Текст</span>
+            <q-input
+              v-model="slide.text"
+              dense
+              outlined
+              type="textarea"
+              autogrow
+            />
+          </label>
+
+          <label class="field">
+            <span>Текст кнопки</span>
+            <q-input
+              v-model="slide.button_label"
+              dense
+              outlined
+              placeholder="Оставить заявку"
+            />
+          </label>
+
+          <label class="field">
+            <span>Ссылка кнопки</span>
+            <q-input
+              v-model="slide.button_url"
+              dense
+              outlined
+              placeholder="/vozmozhnosti"
+            />
+          </label>
+        </div>
+
+        <!-- Баннер-дорога: код и настройки — в отдельной закладке. -->
+        <div v-if="slide.kind === 'road-banner'" class="banner-link">
+          <div class="items-title">Баннер-дорога</div>
+          <p class="hint">
+            Код поведения, ракурс камеры и остальные настройки — в отдельной
+            закладке «Баннер-дорога».
+          </p>
+          <q-btn
+            color="primary"
+            no-caps
+            label="Открыть «Баннер-дорога»"
+            @click="router.push('/administration/roadrunner?tab=banner')"
+          />
+        </div>
+
+        <div class="photo-row">
+          <div
+            class="photo-preview"
+            :style="
+              slidePreviewImage(slide)
+                ? { backgroundImage: `url('${slidePreviewImage(slide)}')` }
+                : undefined
+            "
+          >
+            <span v-if="!slidePreviewImage(slide)">нет фото</span>
+          </div>
+
+          <div class="photo-actions">
+            <MediaSourceButtons
+              dense
+              section="Слайдеры"
+              @pick="p => pickSlideImage(slide, p)"
+              @notify="onMediaNotify"
+            />
+            <q-btn
+              v-if="slidePreviewImage(slide)"
+              flat
+              dense
+              no-caps
+              label="Убрать фото"
+              @click="clearSlidePhoto(slide)"
+            />
+          </div>
+        </div>
+
+        <div class="save-row">
+          <q-btn
+            color="primary"
+            no-caps
+            label="Сохранить слайд"
+            :loading="savingKey === `slide-${slide.id}`"
+            :disable="!dirty"
+            @click="saveSlide(slide)"
+          />
+        </div>
+
+        <!-- Кнопки слайда (у верхнего hero кнопки задаются у карточек) -->
+        <div v-if="!slide.is_hero" class="buttons-block">
+          <div class="items-title">
+            Кнопки
+            <q-btn
+              flat
+              dense
+              no-caps
+              icon="add"
+              label="Добавить кнопку"
+              @click="addSlideButton(slide)"
             />
           </div>
 
-          <!-- Кнопки карточки hero -->
-          <div class="buttons-block">
-            <div class="items-title">
-              Кнопки карточки
-              <q-btn
-                flat
-                dense
-                no-caps
-                icon="add"
-                label="Добавить кнопку"
-                @click="addItemButton(item)"
-              />
-            </div>
+          <div v-for="btn in slide.buttons" :key="btn.id" class="button-row">
+            <q-input
+              v-model="btn.label"
+              dense
+              outlined
+              placeholder="Текст кнопки"
+              class="btn-label"
+            />
+            <q-input
+              v-model="btn.url"
+              dense
+              outlined
+              placeholder="/vozmozhnosti или #form"
+              class="btn-url"
+            />
+            <q-select
+              v-model="btn.variant"
+              :options="BUTTON_VARIANTS"
+              emit-value
+              map-options
+              dense
+              outlined
+              class="btn-variant"
+            />
+            <q-btn
+              outline
+              dense
+              no-caps
+              label="Сохранить"
+              :loading="savingKey === `btn-${btn.id}`"
+              :disable="!dirty"
+              @click="saveButton(btn)"
+            />
+            <q-btn
+              color="negative"
+              flat
+              dense
+              no-caps
+              label="Удалить"
+              @click="removeButton(btn)"
+            />
+          </div>
 
-            <div v-for="btn in item.buttons" :key="btn.id" class="button-row">
-              <q-input
-                v-model="btn.label"
-                dense
-                outlined
-                placeholder="Текст кнопки"
-                class="btn-label"
-              />
-              <q-input
-                v-model="btn.url"
-                dense
-                outlined
-                placeholder="/vozmozhnosti или #form"
-                class="btn-url"
-              />
-              <q-select
-                v-model="btn.variant"
-                :options="BUTTON_VARIANTS"
-                emit-value
-                map-options
-                dense
-                outlined
-                class="btn-variant"
-              />
-              <q-btn
-                outline
-                dense
-                no-caps
-                label="Сохранить"
-                :loading="savingKey === `btn-${btn.id}`"
-                :disable="!dirty"
-                @click="saveButton(btn)"
-              />
-              <q-btn
-                color="negative"
-                flat
-                dense
-                no-caps
-                label="Удалить"
-                @click="removeButton(btn)"
-              />
-            </div>
-
-            <div v-if="!(item.buttons && item.buttons.length)" class="hint">
-              Кнопок нет — показываются старые поля «Кнопка 1/2».
-            </div>
+          <div v-if="!(slide.buttons && slide.buttons.length)" class="hint">
+            Кнопок нет — показывается стандартная кнопка слайда.
           </div>
         </div>
-      </div>
-    </div>
 
-    <div v-if="!slides.length && !loading" class="empty-text">
-      Слайдов пока нет — добавьте первый.
-    </div>
-
-    <!-- Geo-контент слайда «Возможности» -->
-    <section class="section-card geo-admin">
-      <div class="section-title">
-        <div>Города, районы и достопримечательности</div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          label="Обновить"
-          :disable="!dirty"
-          @click="loadGeo"
-        />
-      </div>
-      <div class="geo-settings-row">
-        <q-toggle
-          :model-value="geo.settings.map_links_enabled"
-          label="Разрешить переходы городов и районов на карту"
-          @update:model-value="saveGeoSettings"
-        />
-        <span class="hint"
-          >Отключение оставляет список кликабельным без перехода.</span
-        >
-      </div>
-
-      <div class="geo-settings-row">
-        <q-select
-          :model-value="geo.settings.deck_wheel_mode"
-          :options="WHEEL_MODES"
-          emit-value
-          map-options
-          dense
-          outlined
-          class="geo-wheel"
-          label="Управление колодой карточек колесом мыши"
-          @update:model-value="saveGeoWheelMode"
-        />
-        <span class="hint"> Клик по карточке всегда раскрывает описание. </span>
-      </div>
-
-      <div class="geo-admin-columns">
-        <div>
+        <!-- Карточки верхнего слайда -->
+        <div v-if="slide.is_hero" class="items-block">
           <div class="items-title">
-            Города и районы
+            Горизонтальные карточки
             <q-btn
               flat
               dense
               no-caps
               icon="add"
               label="Добавить"
-              @click="addGeoLocation"
+              @click="addItem(slide)"
             />
           </div>
+
           <div
-            v-for="location in geo.locations"
-            :key="location.id"
-            class="geo-location-admin"
+            v-for="(item, itemIndex) in slide.items"
+            :key="item.id"
+            class="item-card"
           >
-            <div class="geo-admin-row">
-              <q-select
-                v-model="location.kind"
-                :options="LOCATION_KINDS"
-                emit-value
-                map-options
-                dense
-                outlined
-                class="geo-kind"
-                @update:model-value="saveGeoLocation(location)"
-              />
-              <q-input
-                v-model="location.label"
-                dense
-                outlined
-                class="geo-label"
-              />
-              <q-input
-                v-model="location.map_value"
-                dense
-                outlined
-                class="geo-label"
-                placeholder="Значение для карты"
-              />
-              <q-toggle
-                v-model="location.is_active"
-                dense
-                @update:model-value="saveGeoLocation(location)"
-              />
-              <q-btn
-                flat
-                dense
-                color="negative"
-                icon="delete"
-                @click="removeGeoLocation(location)"
-              />
+            <div class="slide-head">
+              <span class="slide-order">карточка {{ itemIndex + 1 }}</span>
+              <span class="slide-head-actions">
+                <q-btn
+                  flat
+                  dense
+                  round
+                  icon="arrow_upward"
+                  title="Выше"
+                  :disable="itemIndex === 0"
+                  @click="moveItem(slide, item, -1)"
+                />
+                <q-btn
+                  flat
+                  dense
+                  round
+                  icon="arrow_downward"
+                  title="Ниже"
+                  :disable="itemIndex === slide.items.length - 1"
+                  @click="moveItem(slide, item, 1)"
+                />
+                <q-btn
+                  color="negative"
+                  flat
+                  dense
+                  no-caps
+                  label="Удалить"
+                  @click="removeItem(slide, item)"
+                />
+              </span>
             </div>
-            <div class="geo-admin-sub">
-              <q-input
-                v-model="location.description"
-                dense
-                outlined
-                type="textarea"
-                autogrow
-                class="geo-desc"
-                label="Описание (абзацы — показываются в модальном окне)"
-              />
-              <div class="geo-admin-sub-side">
-                <q-select
-                  v-model="location.cover_attraction_id"
-                  :options="attractionsFor(location)"
-                  option-value="id"
-                  option-label="title"
-                  emit-value
-                  map-options
-                  clearable
+
+            <div class="grid">
+              <label class="field">
+                <span>Надзаголовок</span>
+                <q-input
+                  v-model="item.eyebrow"
                   dense
                   outlined
-                  class="geo-cover"
-                  label="Фото-обложка (достопримечательность)"
+                  placeholder="Группа компаний"
+                />
+              </label>
+              <label class="field">
+                <span>Название/заголовок</span>
+                <q-input
+                  v-model="item.title"
+                  dense
+                  outlined
+                  placeholder="АЛЬБИОН"
+                />
+              </label>
+              <label class="field">
+                <span>Слоган (крупно)</span>
+                <q-input v-model="item.slogan" dense outlined />
+              </label>
+              <label class="field">
+                <span>Описание</span>
+                <q-input
+                  v-model="item.text"
+                  dense
+                  outlined
+                  type="textarea"
+                  autogrow
+                />
+              </label>
+              <label class="field">
+                <span>Кнопка 1: текст</span>
+                <q-input v-model="item.button_label" dense outlined />
+              </label>
+              <label class="field">
+                <span>Кнопка 1: ссылка</span>
+                <q-input
+                  v-model="item.button_url"
+                  dense
+                  outlined
+                  placeholder="/vozmozhnosti"
+                />
+              </label>
+              <label class="field">
+                <span>Кнопка 2: текст</span>
+                <q-input v-model="item.button2_label" dense outlined />
+              </label>
+              <label class="field">
+                <span>Кнопка 2: ссылка</span>
+                <q-input
+                  v-model="item.button2_url"
+                  dense
+                  outlined
+                  placeholder="#form"
+                />
+              </label>
+              <label class="field">
+                <span>Доп. блок</span>
+                <q-select
+                  v-model="item.extra"
+                  :options="EXTRA_OPTIONS"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                />
+              </label>
+            </div>
+
+            <div class="photo-row">
+              <div
+                class="photo-preview"
+                :style="
+                  item.image
+                    ? { backgroundImage: `url('${item.image}')` }
+                    : undefined
+                "
+              >
+                <span v-if="!item.image">нет фото</span>
+              </div>
+
+              <div class="photo-actions">
+                <MediaSourceButtons
+                  dense
+                  section="Слайдеры"
+                  @pick="
+                    p => {
+                      item.image = p.url
+                      saveItem(item)
+                    }
+                  "
+                  @notify="onMediaNotify"
+                />
+                <q-btn
+                  v-if="item.image"
+                  flat
+                  dense
+                  no-caps
+                  label="Убрать фото"
+                  @click="clearItemPhoto(item)"
+                />
+              </div>
+            </div>
+
+            <div class="save-row">
+              <q-btn
+                outline
+                no-caps
+                label="Сохранить карточку"
+                :loading="savingKey === `item-${item.id}`"
+                :disable="!dirty"
+                @click="saveItem(item)"
+              />
+            </div>
+
+            <!-- Кнопки карточки hero -->
+            <div class="buttons-block">
+              <div class="items-title">
+                Кнопки карточки
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  icon="add"
+                  label="Добавить кнопку"
+                  @click="addItemButton(item)"
+                />
+              </div>
+
+              <div v-for="btn in item.buttons" :key="btn.id" class="button-row">
+                <q-input
+                  v-model="btn.label"
+                  dense
+                  outlined
+                  placeholder="Текст кнопки"
+                  class="btn-label"
+                />
+                <q-input
+                  v-model="btn.url"
+                  dense
+                  outlined
+                  placeholder="/vozmozhnosti или #form"
+                  class="btn-url"
+                />
+                <q-select
+                  v-model="btn.variant"
+                  :options="BUTTON_VARIANTS"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                  class="btn-variant"
                 />
                 <q-btn
                   outline
                   dense
                   no-caps
                   label="Сохранить"
+                  :loading="savingKey === `btn-${btn.id}`"
                   :disable="!dirty"
-                  @click="saveGeoLocation(location)"
+                  @click="saveButton(btn)"
+                />
+                <q-btn
+                  color="negative"
+                  flat
+                  dense
+                  no-caps
+                  label="Удалить"
+                  @click="removeButton(btn)"
+                />
+              </div>
+
+              <div v-if="!(item.buttons && item.buttons.length)" class="hint">
+                Кнопок нет — показываются старые поля «Кнопка 1/2».
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="!slides.length && !loading" class="empty-text">
+        Слайдов пока нет — добавьте первый.
+      </div>
+    </div>
+
+    <div v-show="tab === 'promos'" class="section-card promo-admin">
+      <div class="section-title">
+        <div>
+          <div>Специальные предложения</div>
+          <div class="hint"
+            >Два объявления под главным слайдом на первом экране. Картинка
+            заполняет карточку, текст показывается поверх.</div
+          >
+        </div>
+        <q-btn
+          color="primary"
+          no-caps
+          icon="add"
+          label="Добавить объявление"
+          @click="addPromo"
+        />
+      </div>
+
+      <div
+        v-for="(promo, promoIndex) in promos"
+        :key="promo.id"
+        class="promo-card"
+      >
+        <div class="slide-head">
+          <span class="slide-order">#{{ promoIndex + 1 }}</span>
+          <span
+            class="badge"
+            :class="promo.is_active ? 'badge-on' : 'badge-off'"
+            >{{ promo.is_active ? 'активно' : 'скрыто' }}</span
+          >
+          <span class="slide-head-actions">
+            <q-btn
+              flat
+              dense
+              round
+              icon="arrow_upward"
+              :disable="promoIndex === 0"
+              @click="movePromo(promo, -1)"
+            />
+            <q-btn
+              flat
+              dense
+              round
+              icon="arrow_downward"
+              :disable="promoIndex === promos.length - 1"
+              @click="movePromo(promo, 1)"
+            />
+            <q-btn
+              flat
+              dense
+              no-caps
+              :label="promo.is_active ? 'Скрыть' : 'Показать'"
+              @click="togglePromoActive(promo)"
+            />
+            <q-btn
+              color="negative"
+              flat
+              dense
+              no-caps
+              label="Удалить"
+              @click="removePromo(promo)"
+            />
+          </span>
+        </div>
+
+        <div class="grid">
+          <label class="field">
+            <span>Заголовок</span>
+            <q-input v-model="promo.title" dense outlined />
+          </label>
+          <label class="field">
+            <span>Ссылка (необязательно)</span>
+            <q-input
+              v-model="promo.url"
+              dense
+              outlined
+              placeholder="/novosti/... или https://..."
+            />
+          </label>
+          <label class="field field--full">
+            <span>Текст поверх картинки (необязательно)</span>
+            <q-input
+              v-model="promo.text"
+              dense
+              outlined
+              type="textarea"
+              autogrow
+            />
+          </label>
+        </div>
+
+        <div class="photo-row">
+          <div
+            class="photo-preview promo-preview"
+            :style="
+              promo.image
+                ? { backgroundImage: `url('${promo.image}')` }
+                : undefined
+            "
+          >
+            <span v-if="!promo.image">нет фото</span>
+            <span v-if="promo.title" class="promo-preview-title">{{
+              promo.title
+            }}</span>
+          </div>
+          <div class="photo-actions">
+            <MediaSourceButtons
+              dense
+              section="Слайдеры"
+              @pick="p => pickPromoImage(promo, p)"
+              @notify="onMediaNotify"
+            />
+            <q-btn
+              v-if="promo.image"
+              flat
+              dense
+              no-caps
+              label="Убрать фото"
+              @click="clearPromoImage(promo)"
+            />
+          </div>
+        </div>
+
+        <div class="save-row">
+          <q-btn
+            color="primary"
+            no-caps
+            label="Сохранить объявление"
+            :loading="savingKey === `promo-${promo.id}`"
+            :disable="!dirty"
+            @click="savePromo(promo)"
+          />
+        </div>
+      </div>
+
+      <div v-if="!promos.length" class="empty-text"
+        >Объявлений пока нет — добавьте первое.</div
+      >
+    </div>
+
+    <div v-show="tab === 'geo'">
+      <!-- Geo-контент слайда «Возможности» -->
+      <section class="section-card geo-admin">
+        <div class="section-title">
+          <div>Города, районы и достопримечательности</div>
+          <q-btn
+            flat
+            dense
+            no-caps
+            label="Обновить"
+            :disable="!dirty"
+            @click="loadGeo"
+          />
+        </div>
+        <div class="geo-settings-row">
+          <q-toggle
+            :model-value="geo.settings.map_links_enabled"
+            label="Разрешить переходы городов и районов на карту"
+            @update:model-value="saveGeoSettings"
+          />
+          <span class="hint"
+            >Отключение оставляет список кликабельным без перехода.</span
+          >
+        </div>
+
+        <div class="geo-settings-row">
+          <q-select
+            :model-value="geo.settings.deck_wheel_mode"
+            :options="WHEEL_MODES"
+            emit-value
+            map-options
+            dense
+            outlined
+            class="geo-wheel"
+            label="Управление колодой карточек колесом мыши"
+            @update:model-value="saveGeoWheelMode"
+          />
+          <span class="hint">
+            Клик по карточке всегда раскрывает описание.
+          </span>
+        </div>
+
+        <div class="geo-admin-columns">
+          <div>
+            <div class="items-title">
+              Города и районы
+              <q-btn
+                flat
+                dense
+                no-caps
+                icon="add"
+                label="Добавить"
+                @click="addGeoLocation"
+              />
+            </div>
+            <div
+              v-for="location in geo.locations"
+              :key="location.id"
+              class="geo-location-admin"
+            >
+              <div class="geo-admin-row">
+                <q-select
+                  v-model="location.kind"
+                  :options="LOCATION_KINDS"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                  class="geo-kind"
+                  @update:model-value="saveGeoLocation(location)"
+                />
+                <q-input
+                  v-model="location.label"
+                  dense
+                  outlined
+                  class="geo-label"
+                />
+                <q-input
+                  v-model="location.map_value"
+                  dense
+                  outlined
+                  class="geo-label"
+                  placeholder="Значение для карты"
+                />
+                <q-toggle
+                  v-model="location.is_active"
+                  dense
+                  @update:model-value="saveGeoLocation(location)"
+                />
+                <q-btn
+                  flat
+                  dense
+                  color="negative"
+                  icon="delete"
+                  @click="removeGeoLocation(location)"
+                />
+              </div>
+              <div class="geo-admin-sub">
+                <q-input
+                  v-model="location.description"
+                  dense
+                  outlined
+                  type="textarea"
+                  autogrow
+                  class="geo-desc"
+                  label="Описание (абзацы — показываются в модальном окне)"
+                />
+                <div class="geo-admin-sub-side">
+                  <q-select
+                    v-model="location.cover_attraction_id"
+                    :options="attractionsFor(location)"
+                    option-value="id"
+                    option-label="title"
+                    emit-value
+                    map-options
+                    clearable
+                    dense
+                    outlined
+                    class="geo-cover"
+                    label="Фото-обложка (достопримечательность)"
+                  />
+                  <q-btn
+                    outline
+                    dense
+                    no-caps
+                    label="Сохранить"
+                    :disable="!dirty"
+                    @click="saveGeoLocation(location)"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="items-title">
+              Достопримечательности
+              <q-btn
+                flat
+                dense
+                no-caps
+                icon="add"
+                label="Добавить"
+                @click="addGeoAttraction"
+              />
+            </div>
+            <div
+              v-for="attraction in geo.attractions"
+              :key="attraction.id"
+              class="geo-attraction-admin"
+            >
+              <q-input
+                v-model="attraction.title"
+                dense
+                outlined
+                label="Название"
+              />
+              <q-select
+                v-model="attraction.location_id"
+                :options="geo.locations"
+                option-value="id"
+                option-label="label"
+                emit-value
+                map-options
+                dense
+                outlined
+                label="Город/район"
+              />
+              <q-input
+                v-model="attraction.description"
+                dense
+                outlined
+                type="textarea"
+                autogrow
+                label="Описание"
+              />
+              <div class="geo-admin-actions">
+                <q-btn
+                  outline
+                  dense
+                  no-caps
+                  label="Сохранить"
+                  :disable="!dirty"
+                  @click="saveGeoAttraction(attraction)"
+                />
+                <q-btn
+                  flat
+                  dense
+                  color="negative"
+                  label="Удалить"
+                  @click="removeGeoAttraction(attraction)"
                 />
               </div>
             </div>
           </div>
         </div>
+      </section>
 
-        <div>
-          <div class="items-title">
-            Достопримечательности
-            <q-btn
-              flat
-              dense
-              no-caps
-              icon="add"
-              label="Добавить"
-              @click="addGeoAttraction"
-            />
-          </div>
-          <div
-            v-for="attraction in geo.attractions"
-            :key="attraction.id"
-            class="geo-attraction-admin"
-          >
-            <q-input
-              v-model="attraction.title"
-              dense
-              outlined
-              label="Название"
-            />
-            <q-select
-              v-model="attraction.location_id"
-              :options="geo.locations"
-              option-value="id"
-              option-label="label"
-              emit-value
-              map-options
-              dense
-              outlined
-              label="Город/район"
-            />
-            <q-input
-              v-model="attraction.description"
-              dense
-              outlined
-              type="textarea"
-              autogrow
-              label="Описание"
-            />
-            <div class="geo-admin-actions">
-              <q-btn
-                outline
-                dense
-                no-caps
-                label="Сохранить"
-                :disable="!dirty"
-                @click="saveGeoAttraction(attraction)"
-              />
-              <q-btn
-                flat
-                dense
-                color="negative"
-                label="Удалить"
-                @click="removeGeoAttraction(attraction)"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Сообщения из формы обратной связи -->
-    <div class="section-card">
-      <div class="section-title">
-        Сообщения с формы
-        <q-btn
-          flat
-          dense
-          no-caps
-          icon="refresh"
-          label="Обновить"
-          :disable="!dirty"
-          @click="loadFeedback"
-        />
-      </div>
-
-      <div v-for="item in feedback" :key="item.id" class="feedback-card">
-        <div class="feedback-head">
-          <b>{{ item.name || 'Без имени' }}</b>
-          <span v-if="item.phone">· {{ item.phone }}</span>
-          <span class="feedback-date">{{
-            formatDateTime(item.created_at)
-          }}</span>
+      <!-- Сообщения из формы обратной связи -->
+      <div class="section-card">
+        <div class="section-title">
+          Сообщения с формы
           <q-btn
             flat
             dense
             no-caps
-            color="negative"
-            label="Удалить"
-            class="feedback-del"
-            @click="removeFeedback(item)"
+            icon="refresh"
+            label="Обновить"
+            :disable="!dirty"
+            @click="loadFeedback"
           />
         </div>
-        <div class="feedback-msg">{{ item.message }}</div>
-      </div>
 
-      <div v-if="!feedback.length" class="empty-text">
-        Сообщений пока нет.
+        <div v-for="item in feedback" :key="item.id" class="feedback-card">
+          <div class="feedback-head">
+            <b>{{ item.name || 'Без имени' }}</b>
+            <span v-if="item.phone">· {{ item.phone }}</span>
+            <span class="feedback-date">{{
+              formatDateTime(item.created_at)
+            }}</span>
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="negative"
+              label="Удалить"
+              class="feedback-del"
+              @click="removeFeedback(item)"
+            />
+          </div>
+          <div class="feedback-msg">{{ item.message }}</div>
+        </div>
+
+        <div v-if="!feedback.length" class="empty-text">
+          Сообщений пока нет.
+        </div>
       </div>
     </div>
 
@@ -787,7 +947,9 @@ import { adminRequest as request } from '../services/adminApi'
 
 const router = useRouter()
 
+const tab = ref('slides')
 const slides = ref([])
+const promos = ref([])
 const loading = ref(false)
 const error = ref('')
 const success = ref('')
@@ -809,6 +971,7 @@ function showSuccess(message) {
  * выдавать несохранённые правки в соседних строках за уже сохранённые.
  */
 const savedSlides = ref(null)
+const savedPromos = ref(null)
 const savedGeoSettings = ref(null)
 const savedGeoLocations = ref(null)
 const savedGeoAttractions = ref(null)
@@ -820,6 +983,14 @@ function slidesSnapshot() {
     result[String(slide.id)] = JSON.stringify(slide)
   }
 
+  return result
+}
+
+function promosSnapshot() {
+  const result = {}
+  for (const promo of promos.value || []) {
+    result[String(promo.id)] = JSON.stringify(promo)
+  }
   return result
 }
 
@@ -861,6 +1032,20 @@ function updatePlaceSnapshot(saved, list, id) {
 
 function markSlidesSaved() {
   savedSlides.value = slidesSnapshot()
+}
+
+function markPromosSaved() {
+  savedPromos.value = promosSnapshot()
+}
+
+function markPromoSavedById(id) {
+  if (savedPromos.value === null) savedPromos.value = {}
+  const next = { ...savedPromos.value }
+  const key = String(id)
+  const item = (promos.value || []).find(entry => String(entry.id) === key)
+  if (item) next[key] = JSON.stringify(item)
+  else delete next[key]
+  savedPromos.value = next
 }
 
 function markSlideSavedById(id, slide) {
@@ -908,6 +1093,7 @@ function markGeoSaved() {
 
 function markSaved() {
   markSlidesSaved()
+  markPromosSaved()
   markGeoSaved()
 }
 
@@ -915,6 +1101,13 @@ const dirty = computed(() => {
   if (
     savedSlides.value !== null &&
     snapshotsDiffer(slidesSnapshot(), savedSlides.value)
+  ) {
+    return true
+  }
+
+  if (
+    savedPromos.value !== null &&
+    snapshotsDiffer(promosSnapshot(), savedPromos.value)
   ) {
     return true
   }
@@ -1198,8 +1391,24 @@ async function saveBeforeLeave() {
       }
     }
 
+    // Промо: сохраняем изменённые
+    const savedPromosRaw = savedPlacesById(savedPromos.value)
+    for (const promo of promos.value || []) {
+      const prev = savedPromosRaw[String(promo.id)] || null
+      const body = {}
+      addChanged(body, 'title', promo.title, prev)
+      addChanged(body, 'text', promo.text, prev)
+      addChanged(body, 'url', promo.url, prev)
+      addChanged(body, 'is_active', promo.is_active, prev)
+      if (!prev || promo.image !== prev.image) body.image_path = promo.image
+      if (Object.keys(body).length) {
+        await patchSaved(`/api/admin/home/promos/${promo.id}`, body)
+      }
+    }
+
     const data = await requestSaved('/api/admin/home/slides')
     setSlides(data.slides || [])
+    await loadPromos()
     await loadGeo()
     markSaved()
     resolveLeave(true)
@@ -1552,18 +1761,123 @@ async function removeFeedback(item) {
   }
 }
 
+async function loadPromos() {
+  try {
+    const data = await requestSaved('/api/admin/home/promos')
+    promos.value = data.promos || []
+    markPromosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
 async function load() {
   loading.value = true
   error.value = ''
 
   try {
-    const data = await requestSaved('/api/admin/home/slides')
-    setSlides(data.slides)
+    const [slidesData] = await Promise.all([
+      requestSaved('/api/admin/home/slides'),
+      loadPromos()
+    ])
+    setSlides(slidesData.slides)
   } catch (exc) {
     error.value = String(exc)
   } finally {
     loading.value = false
   }
+}
+
+async function addPromo() {
+  error.value = ''
+  try {
+    const data = await requestSaved('/api/admin/home/promos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Новое специальное предложение',
+        is_active: true
+      })
+    })
+    promos.value = data.promos || []
+    markPromosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
+async function savePromo(promo) {
+  savingKey.value = `promo-${promo.id}`
+  error.value = ''
+  try {
+    const data = await requestSaved(`/api/admin/home/promos/${promo.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: promo.title,
+        text: promo.text,
+        url: promo.url,
+        image_path: promo.image,
+        is_active: promo.is_active
+      })
+    })
+    promos.value = data.promos || promos.value
+    markPromosSaved()
+    showSuccess('Объявление сохранено')
+  } catch (exc) {
+    error.value = String(exc)
+  } finally {
+    savingKey.value = null
+  }
+}
+
+async function removePromo(promo) {
+  if (!window.confirm('Удалить объявление?')) return
+  try {
+    const data = await requestSaved(`/api/admin/home/promos/${promo.id}`, {
+      method: 'DELETE'
+    })
+    promos.value = data.promos || []
+    markPromosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
+async function togglePromoActive(promo) {
+  promo.is_active = !promo.is_active
+  await savePromo(promo)
+}
+
+async function movePromo(promo, delta) {
+  const from = promos.value.findIndex(p => p.id === promo.id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= promos.value.length) return
+  const ids = promos.value.map(p => p.id)
+  const tmp = ids[from]
+  ids[from] = ids[to]
+  ids[to] = tmp
+  try {
+    const data = await requestSaved('/api/admin/home/promos/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    })
+    promos.value = data.promos || []
+    markPromosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
+async function pickPromoImage(promo, picked) {
+  promo.image = picked?.url || ''
+  await savePromo(promo)
+}
+
+async function clearPromoImage(promo) {
+  promo.image = ''
+  await savePromo(promo)
 }
 
 async function addSlide() {
@@ -2139,6 +2453,49 @@ onBeforeUnmount(() => {
   max-width: 1100px;
   margin: 0 auto;
   padding: 32px;
+}
+
+.home-tabs {
+  margin: 8px 0 18px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.promo-admin .section-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.promo-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  background: #fafbfc;
+}
+
+.field--full {
+  grid-column: 1 / -1;
+}
+
+.promo-preview {
+  width: 220px;
+  height: 120px;
+  position: relative;
+  overflow: hidden;
+}
+
+.promo-preview-title {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 }
 
 .page-header {

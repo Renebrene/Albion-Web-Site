@@ -9,24 +9,29 @@ from fastapi.responses import HTMLResponse
 from backend.services.auth_api import require_admin
 from backend.services.home_service import (
     BANNER_CODE_CSP,
+    clear_preview_code,
     create_button,
     create_item,
+    create_promo,
     create_slide,
     delete_button,
     delete_feedback,
     delete_item,
-    clear_preview_code,
+    delete_promo,
     delete_slide,
     get_default_banner_code,
     get_item,
     get_preview_code,
     get_slide_code,
     list_feedback,
+    list_promos,
     list_slides,
     reorder_items,
+    reorder_promos,
     reorder_slides,
     update_button,
     update_item,
+    update_promo,
     update_slide,
 )
 from backend.services.home_geo_service import (
@@ -333,6 +338,48 @@ def feedback_delete(feedback_id: int, auth=Depends(require_admin)):
         "success": True,
         "feedback": list_feedback(),
     }
+
+# ---------------------------------------------------------------- промо
+
+
+@router.get("/promos")
+def promos_list(auth=Depends(require_admin)):
+    return {"success": True, "promos": list_promos()}
+
+
+@router.post("/promos")
+def promo_create(payload: dict, auth=Depends(require_admin)):
+    try:
+        promo = create_promo(payload or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"success": True, "promo": promo, "promos": list_promos()}
+
+
+@router.patch("/promos/{promo_id}")
+def promo_update(promo_id: int, payload: dict, auth=Depends(require_admin)):
+    try:
+        promo = update_promo(promo_id, payload or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if promo is None:
+        raise HTTPException(status_code=404, detail="Промо не найдено")
+    return {"success": True, "promo": promo, "promos": list_promos()}
+
+
+@router.delete("/promos/{promo_id}")
+def promo_delete(promo_id: int, auth=Depends(require_admin)):
+    if not delete_promo(promo_id):
+        raise HTTPException(status_code=404, detail="Промо не найдено")
+    return {"success": True, "promos": list_promos()}
+
+
+@router.post("/promos/reorder")
+def promos_reorder(payload: dict, auth=Depends(require_admin)):
+    ids = (payload or {}).get("ids")
+    if not isinstance(ids, list) or not ids:
+        raise HTTPException(status_code=400, detail="Нужен непустой список ids")
+    return {"success": True, "promos": reorder_promos(ids)}
 
 
 # ---------------------------------------------------------------- geo-контент

@@ -328,10 +328,148 @@ def _fetch_slides(
     return slides
 
 
+def _promo_dict(row, active_key: str | None = None) -> dict:
+    (
+        promo_id,
+        sort_order,
+        title,
+        text,
+        image_path,
+        url,
+        is_active,
+        updated_at,
+    ) = row
+    return {
+        "id": promo_id,
+        "sort_order": sort_order,
+        "title": title or "",
+        "text": text or "",
+        "image": _slide_image(image_path, "promo", active_key),
+        "url": url or "",
+        "is_active": is_active,
+        "updated_at": updated_at.isoformat() if updated_at else None,
+    }
+
+
+def _fetch_promos(conn, *, only_active: bool) -> list[dict]:
+    active_key = fetch_active_import_key(conn)
+    where = "WHERE is_active = TRUE" if only_active else ""
+    rows = conn.execute(
+        f"""
+        SELECT id, sort_order, title, text, image_path, url, is_active, updated_at
+        FROM home_promos
+        {where}
+        ORDER BY sort_order, id
+        """
+    ).fetchall()
+    return [_promo_dict(row, active_key) for row in rows]
+
+
+def list_promos() -> list[dict]:
+    with get_connection() as conn:
+        return _fetch_promos(conn, only_active=False)
+
+
+def get_public_promos() -> list[dict]:
+    with get_connection() as conn:
+        return _fetch_promos(conn, only_active=True)
+
+
+def create_promo(data: dict) -> dict:
+    title = str(data.get("title") or "")
+    text = str(data.get("text") or "")
+    image_path = str(data.get("image_path") or data.get("image") or "")
+    url = clean_cms_url(str(data.get("url") or ""))
+    is_active = bool(data.get("is_active", True))
+    with get_connection() as conn:
+        with conn.transaction():
+            row = conn.execute(
+                "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM home_promos"
+            ).fetchone()
+            order = int(row[0]) if row else 0
+            new = conn.execute(
+                """
+                INSERT INTO home_promos (sort_order, title, text, image_path, url, is_active)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (order, title, text, image_path, url, is_active),
+            ).fetchone()
+    return get_promo(int(new[0]))
+
+
+def get_promo(promo_id: int) -> Optional[dict]:
+    with get_connection() as conn:
+        active_key = fetch_active_import_key(conn)
+        row = conn.execute(
+            """
+            SELECT id, sort_order, title, text, image_path, url, is_active, updated_at
+            FROM home_promos WHERE id = %s
+            """,
+            (int(promo_id),),
+        ).fetchone()
+    return _promo_dict(row, active_key) if row else None
+
+
+def update_promo(promo_id: int, data: dict) -> Optional[dict]:
+    sets = []
+    params: list = []
+    mapping = {
+        "title": "title",
+        "text": "text",
+        "image_path": "image_path",
+        "image": "image_path",
+        "url": "url",
+    }
+    for src, col in mapping.items():
+        if src in data:
+            value = str(data.get(src) or "")
+            if col == "url":
+                value = clean_cms_url(value)
+            sets.append(f"{col} = %s")
+            params.append(value)
+    if "is_active" in data:
+        sets.append("is_active = %s")
+        params.append(bool(data.get("is_active")))
+    if not sets:
+        return get_promo(promo_id)
+    sets.append("updated_at = NOW()")
+    params.append(int(promo_id))
+    with get_connection() as conn:
+        with conn.transaction():
+            conn.execute(
+                f"UPDATE home_promos SET {', '.join(sets)} WHERE id = %s",
+                tuple(params),
+            )
+    return get_promo(promo_id)
+
+
+def delete_promo(promo_id: int) -> bool:
+    with get_connection() as conn:
+        with conn.transaction():
+            cur = conn.execute(
+                "DELETE FROM home_promos WHERE id = %s", (int(promo_id),)
+            )
+    return cur.rowcount > 0
+
+
+def reorder_promos(ids: list[int]) -> list[dict]:
+    clean = [int(value) for value in (ids or [])]
+    with get_connection() as conn:
+        with conn.transaction():
+            for order, promo_id in enumerate(clean):
+                conn.execute(
+                    "UPDATE home_promos SET sort_order = %s, updated_at = NOW() WHERE id = %s",
+                    (order, promo_id),
+                )
+    return list_promos()
+
+
 def get_home() -> dict:
     """Публичный контент главной: активные слайды с карточками."""
     with get_connection() as conn:
         slides = _fetch_slides(conn, only_active=True)
+        promos = _fetch_promos(conn, only_active=True)
 
     if any(slide.get("kind") == "geo" for slide in slides):
         from backend.services.home_geo_service import get_public_geo
@@ -341,7 +479,7 @@ def get_home() -> dict:
             if slide.get("kind") == "geo":
                 slide["geo"] = geo
 
-    return {"slides": slides}
+    return {"slides": slides, "promos": promos}
 
 
 # ---------------------------------------------------------------- админка
