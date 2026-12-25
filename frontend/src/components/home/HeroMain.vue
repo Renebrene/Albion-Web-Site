@@ -936,6 +936,7 @@ defineExpose({ next, prev, go })
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  margin-top: auto;
 }
 
 .hero-fact {
@@ -980,6 +981,7 @@ defineExpose({ next, prev, go })
 
   background: rgba(10, 16, 21, 0.46);
   backdrop-filter: blur(8px);
+  margin-top: auto;
 }
 
 .hero-net-row {
