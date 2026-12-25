@@ -23,7 +23,14 @@
       </header>
 
       <q-card flat bordered class="media-card">
-        <q-card-section class="form-section">
+        <q-card-section
+          class="form-section drop-zone"
+          :class="{ 'drop-zone--active': dragOver }"
+          @dragenter.prevent="onDragEnter"
+          @dragover.prevent="onDragOver"
+          @dragleave.prevent="onDragLeave"
+          @drop.prevent="onDrop"
+        >
           <!-- Нативный выбор файлов: label[for] открывает системное окно
                без программного click(), который в Chrome/Linux зависает. -->
           <input
@@ -44,6 +51,7 @@
             >
               Загрузка медиафайла
             </label>
+            <span class="drop-hint">или перетащите файлы сюда</span>
           </div>
 
           <div class="formats-hint">
@@ -820,6 +828,8 @@ const error = ref('')
 const result = ref(null)
 const uploadQueue = ref([])
 const uploadDialog = ref(false)
+const dragOver = ref(false)
+let dragDepth = 0
 
 /*
  * Отмена текущей загрузки: закрытие диалога прерывает запрос и
@@ -934,6 +944,32 @@ const viewModeOptions = [
 function onNativeFilesPicked(event) {
   prepareUploadQueue(event.target.files)
   event.target.value = ''
+}
+
+function onDragEnter(event) {
+  if (uploading.value) return
+  dragDepth += 1
+  dragOver.value = true
+}
+
+function onDragOver() {
+  if (uploading.value) return
+  dragOver.value = true
+}
+
+function onDragLeave() {
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragOver.value = false
+}
+
+function onDrop(event) {
+  dragDepth = 0
+  dragOver.value = false
+  if (uploading.value) return
+  const files = event.dataTransfer?.files
+  if (files && files.length) {
+    prepareUploadQueue(files)
+  }
 }
 
 function prepareUploadQueue(files) {
@@ -1966,6 +2002,31 @@ onBeforeUnmount(() => {
 .form-section {
   display: grid;
   gap: 12px;
+}
+
+.drop-zone {
+  border: 2px dashed transparent;
+  border-radius: 12px;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.drop-zone--active {
+  border-color: var(--q-primary);
+  background: rgba(225, 42, 31, 0.04);
+}
+
+.upload-main-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.drop-hint {
+  color: #6b7280;
+  font-size: 14px;
 }
 
 .formats-hint {

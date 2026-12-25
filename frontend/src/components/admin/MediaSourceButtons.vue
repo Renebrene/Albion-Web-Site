@@ -1,5 +1,12 @@
 <template>
-  <div class="media-source-buttons">
+  <div
+    class="media-source-buttons"
+    :class="{ 'media-source-buttons--drag': dragOver }"
+    @dragenter.prevent="onDragEnter"
+    @dragover.prevent="onDragOver"
+    @dragleave.prevent="onDragLeave"
+    @drop.prevent="onDrop"
+  >
     <q-btn
       outline
       no-caps
@@ -15,6 +22,7 @@
       class="msb-upload-btn"
       :class="{ 'msb-upload-btn--disabled': disabled || uploading }"
       :for="fileInputId"
+      title="Можно перетащить файл сюда"
     >
       <q-icon name="upload" size="18px" class="q-mr-xs" />
       {{ uploading ? 'Загрузка…' : 'Загрузить' }}
@@ -59,6 +67,8 @@ const emit = defineEmits(['pick', 'notify'])
 
 const pickerOpen = ref(false)
 const uploading = ref(false)
+const dragOver = ref(false)
+let dragDepth = 0
 
 const fileInputId = `media-source-upload-${Date.now()}-${Math.floor(
   Math.random() * 1e6
@@ -84,6 +94,31 @@ function onFilesPicked(event) {
 
   const file = files.find(item => item instanceof File)
 
+  if (file) uploadFile(file)
+}
+
+function onDragEnter() {
+  if (props.disabled || uploading.value) return
+  dragDepth += 1
+  dragOver.value = true
+}
+
+function onDragOver() {
+  if (props.disabled || uploading.value) return
+  dragOver.value = true
+}
+
+function onDragLeave() {
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragOver.value = false
+}
+
+function onDrop(event) {
+  dragDepth = 0
+  dragOver.value = false
+  if (props.disabled || uploading.value) return
+  const files = Array.from(event.dataTransfer?.files || [])
+  const file = files.find(item => item instanceof File)
   if (file) uploadFile(file)
 }
 
