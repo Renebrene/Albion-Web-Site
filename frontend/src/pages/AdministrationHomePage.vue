@@ -2188,15 +2188,12 @@ async function clearPromoImage(promo) {
 async function pickPromoVideo(promo, picked) {
   if (!picked) return
   const url = picked.url || picked.video || picked.src || ''
-  const mediaId = picked.id || picked.media_id || null
   promo.video = url
-  if (mediaId) promo.media_id = mediaId
   await savePromo(promo)
 }
 
 async function clearPromoVideo(promo) {
   promo.video = ''
-  promo.media_id = null
   await savePromo(promo)
 }
 
