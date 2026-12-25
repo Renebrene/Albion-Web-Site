@@ -1201,8 +1201,8 @@ defineExpose({ next, prev, go })
 }
 
 .hero-side-modules .hero-promo {
-  aspect-ratio: 2 / 1;
   min-height: 0;
+  height: 100%;
 }
 
 .hero-promo--solo,
@@ -1212,7 +1212,7 @@ defineExpose({ next, prev, go })
 
 .hero-promo-item--solo {
   flex: 1 1 auto;
-  min-height: 120px;
+  min-height: 0;
   width: 100%;
   min-width: 0;
   max-width: none;
