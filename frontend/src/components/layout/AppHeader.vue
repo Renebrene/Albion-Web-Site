@@ -2,19 +2,17 @@
   <header class="header">
     <!-- ЛОГОТИП -->
     <RouterLink to="/" class="brand" aria-label="Albion — главная страница">
-      <img src="/logo.png" alt="Albion" class="logo" />
+      <span class="brand-logo">
+        <img src="/logo.png" alt="Albion" class="logo" />
+        <HolidayDecor />
+      </span>
     </RouterLink>
 
-    <!-- АДРЕС / EMAIL -->
+    <!-- EMAIL (в две строки) -->
     <div class="header-contact">
-      <div class="address"> Ростов-на-Дону · ул. Социалистическая, 73 </div>
-
       <div class="emails">
-        <a href="mailto:reclama@albion.su"> reclama@albion.su </a>
-
-        <span>·</span>
-
-        <a href="mailto:albion3@albion.su"> albion3@albion.su </a>
+        <a href="mailto:reclama@albion.su">reclama@albion.su</a>
+        <a href="mailto:albion3@albion.su">albion3@albion.su</a>
       </div>
     </div>
 
@@ -22,289 +20,296 @@
     <nav class="header-nav">
       <template v-for="item in navItems" :key="item.key">
         <a v-if="isExternalCmsUrl(item.safeUrl)" :href="item.safeUrl">
-          {{ item.label }}
+          <span class="nav-label">{{ formatNavLabel(item.label) }}</span>
         </a>
         <RouterLink v-else :to="item.safeUrl">
-          {{ item.label }}
+          <span class="nav-label">{{ formatNavLabel(item.label) }}</span>
         </RouterLink>
       </template>
-
-      <!-- ПОРТФЕЛЬ — всегда последний пункт, после «Контактов».
-           Клик не переходит по маршруту, а открывает панель вниз. -->
-      <q-btn
-        flat
-        dense
-        no-caps
-        class="nav-portfolio"
-        :class="{ 'is-active': count > 0 }"
-        aria-label="Портфель"
-        :aria-expanded="portfolioOpen"
-      >
-        <span class="nav-portfolio-icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="2" y="7" width="20" height="14" rx="2" />
-            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-          </svg>
-        </span>
-
-        <span class="nav-portfolio-label">ПОРТФЕЛЬ</span>
-
-        <span v-if="count" class="nav-portfolio-badge">{{ count }}</span>
-
-        <q-menu
-          v-model="portfolioOpen"
-          class="portfolio-menu"
-          anchor="bottom middle"
-          self="top middle"
-          :offset="[0, 12]"
-        >
-          <PortfolioPanel
-            variant="dropdown"
-            @navigate="portfolioOpen = false"
-          />
-        </q-menu>
-      </q-btn>
     </nav>
 
-    <!-- ТЕЛЕФОН -->
-    <a href="tel:+78633203020" class="phone">
-      <span class="phone-icon">
-        <svg
-          viewBox="0 0 24 24"
-          width="15"
-          height="15"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path
-            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"
-          />
-        </svg>
-      </span>
+    <!-- ПРАВАЯ ЧАСТЬ: телефон, соцсети, чат, портфель; адрес — под ними -->
+    <div class="header-side">
+      <div class="header-side-top">
+        <!-- ТЕЛЕФОН -->
+        <a href="tel:+78633203020" class="phone">
+          <span class="phone-icon">
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"
+              />
+            </svg>
+          </span>
 
-      <span> 8 (863) 320-30-20 </span>
-    </a>
+          <span> 8 (863) 320-30-20 </span>
+        </a>
 
-    <!-- СОЦСЕТИ -->
-    <div class="socials">
-      <a
-        href="https://vk.ru/albion_su"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="social vk"
-        title="ВКонтакте"
-        aria-label="VK — ВКонтакте"
-      >
-        VK
-      </a>
+        <!-- СОЦСЕТИ -->
+        <div class="socials">
+          <a
+            href="https://vk.ru/albion_su"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social vk"
+            title="ВКонтакте"
+            aria-label="VK — ВКонтакте"
+          >
+            VK
+          </a>
 
-      <a
-        href="https://ok.ru/albionsu"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="social ok"
-        title="Одноклассники"
-        aria-label="OK — Одноклассники"
-      >
-        OK
-      </a>
+          <a
+            href="https://ok.ru/albionsu"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social ok"
+            title="Одноклассники"
+            aria-label="OK — Одноклассники"
+          >
+            OK
+          </a>
 
-      <a
-        href="https://web.max.ru/216596265"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="social max"
-        title="Макс"
-        aria-label="Макс"
-      >
-        Макс
-      </a>
-    </div>
+          <a
+            href="https://web.max.ru/216596265"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="social max"
+            title="Макс"
+            aria-label="Макс"
+          >
+            Макс
+          </a>
+        </div>
 
-    <!-- УМНЫЙ ЧАТ — открывает окно вниз, размером как «Портфель».
+        <!-- УМНЫЙ ЧАТ — открывает окно вниз, размером как «Портфель».
          Чаты общие с большим окном (страница /chat): список и данные
          синхронизированы, оформление — компактное. -->
-    <div
-      class="smart-chat"
-      role="button"
-      tabindex="0"
-      aria-label="Умный чат"
-      :aria-expanded="chatOpen"
-      @click="openWorkspace()"
-      @keydown.enter.prevent="chatOpen = !chatOpen"
-      @keydown.space.prevent="chatOpen = !chatOpen"
-    >
-      <span class="chat-icon">✦</span>
-      <span class="smart-chat-label">УМНЫЙ ЧАТ</span>
+        <div
+          class="smart-chat"
+          role="button"
+          tabindex="0"
+          aria-label="Чат"
+          :aria-expanded="chatOpen"
+          @click="openWorkspace()"
+          @keydown.enter.prevent="chatOpen = !chatOpen"
+          @keydown.space.prevent="chatOpen = !chatOpen"
+        >
+          <span class="chat-icon">✦</span>
+          <span class="smart-chat-label">ЧАТ</span>
 
-      <q-menu
-        v-model="chatOpen"
-        class="smart-chat-menu"
-        anchor="bottom middle"
-        self="top middle"
-        :offset="[0, 12]"
-      >
-        <div class="smart-chat-panel">
-          <div class="smart-chat-head">
-            <span class="smart-chat-avatar" aria-hidden="true">✦</span>
+          <q-menu
+            v-model="chatOpen"
+            class="smart-chat-menu"
+            anchor="bottom middle"
+            self="top middle"
+            :offset="[0, 12]"
+          >
+            <div class="smart-chat-panel">
+              <div class="smart-chat-head">
+                <span class="smart-chat-avatar" aria-hidden="true">✦</span>
 
-            <div class="smart-chat-id">
-              <span class="smart-chat-head-title">Умный чат</span>
-              <span class="smart-chat-status">
-                <i aria-hidden="true"></i>
-                Онлайн · подбор по каталогу
-              </span>
+                <div class="smart-chat-id">
+                  <span class="smart-chat-head-title">Чат</span>
+                  <span class="smart-chat-status">
+                    <i aria-hidden="true"></i>
+                    Онлайн · подбор по каталогу
+                  </span>
+                </div>
+
+                <div class="smart-chat-head-actions">
+                  <ChatSaveButton compact class="smart-chat-save" />
+                  <q-btn
+                    flat
+                    dense
+                    no-caps
+                    class="smart-chat-open"
+                    label="Открыть на странице"
+                    to="/chat"
+                    @click="chatOpen = false"
+                  />
+                  <q-btn
+                    flat
+                    dense
+                    round
+                    class="smart-chat-close"
+                    icon="close"
+                    aria-label="Закрыть чат"
+                    @click="chatOpen = false"
+                  />
+                </div>
+              </div>
+
+              <div class="smart-chat-body">
+                <SmartChatPanel
+                  v-for="chat in chats"
+                  :key="chat.key"
+                  variant="compact"
+                  :chat-key="chat.key"
+                  :chat-number="chat.number"
+                  :initial-draft="chat.draft"
+                  :page-link="false"
+                  @close="chatOpen = false"
+                />
+
+                <!-- После очистки чатов список пуст — даём создать новый. -->
+                <div v-if="!chats.length" class="smart-chat-empty">
+                  <span>Чаты очищены. История осталась в журнале.</span>
+                  <q-btn
+                    flat
+                    dense
+                    no-caps
+                    color="primary"
+                    label="Новый чат"
+                    @click="addChat()"
+                  />
+                </div>
+              </div>
             </div>
-
-            <div class="smart-chat-head-actions">
-              <ChatSaveButton compact class="smart-chat-save" />
-              <q-btn
-                flat
-                dense
-                no-caps
-                class="smart-chat-open"
-                label="Открыть на странице"
-                to="/chat"
-                @click="chatOpen = false"
-              />
-              <q-btn
-                flat
-                dense
-                round
-                class="smart-chat-close"
-                icon="close"
-                aria-label="Закрыть чат"
-                @click="chatOpen = false"
-              />
-            </div>
-          </div>
-
-          <div class="smart-chat-body">
-            <SmartChatPanel
-              v-for="chat in chats"
-              :key="chat.key"
-              variant="compact"
-              :chat-key="chat.key"
-              :chat-number="chat.number"
-              :initial-draft="chat.draft"
-              :page-link="false"
-              @close="chatOpen = false"
-            />
-
-            <!-- После очистки чатов список пуст — даём создать новый. -->
-            <div v-if="!chats.length" class="smart-chat-empty">
-              <span>Чаты очищены. История осталась в журнале.</span>
-              <q-btn
-                flat
-                dense
-                no-caps
-                color="primary"
-                label="Новый чат"
-                @click="addChat()"
-              />
-            </div>
-          </div>
+          </q-menu>
         </div>
-      </q-menu>
-    </div>
 
-    <!--
+        <!-- ПОРТФЕЛЬ — только пиктограмма, в правом углу после чата -->
+        <q-btn
+          flat
+          dense
+          class="header-portfolio"
+          :class="{ 'is-active': count > 0 }"
+          aria-label="Портфель"
+          :aria-expanded="portfolioOpen"
+        >
+          <span class="nav-portfolio-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="2" y="7" width="20" height="14" rx="2" />
+              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+          </span>
+
+          <span v-if="count" class="nav-portfolio-badge">{{ count }}</span>
+
+          <q-tooltip anchor="bottom middle" self="top middle" :offset="[0, 8]">
+            Портфель
+          </q-tooltip>
+
+          <q-menu
+            v-model="portfolioOpen"
+            class="portfolio-menu"
+            anchor="bottom end"
+            self="top end"
+            :offset="[0, 12]"
+          >
+            <PortfolioPanel
+              variant="dropdown"
+              @navigate="portfolioOpen = false"
+            />
+          </q-menu>
+        </q-btn>
+
+        <!--
       АВТОРИЗАЦИЯ. Пока личный кабинет скрыт (ACCOUNT_UI_ENABLED = false),
       значок пользователя не показываем — портфель доступен отдельной
-      кнопкой «ПОРТФЕЛЬ». При включении флага значок возвращается.
+      пиктограммой в шапке. При включении флага значок возвращается.
     -->
-    <q-btn
-      v-if="ACCOUNT_UI_ENABLED"
-      flat
-      round
-      dense
-      class="auth-button"
-      aria-label="Авторизация"
-    >
-      <q-icon name="person_outline" size="22px" />
+        <q-btn
+          v-if="ACCOUNT_UI_ENABLED"
+          flat
+          round
+          dense
+          class="auth-button"
+          aria-label="Авторизация"
+        >
+          <q-icon name="person_outline" size="22px" />
 
-      <q-menu
-        class="auth-menu"
-        anchor="bottom right"
-        self="top right"
-        :offset="[4, 8]"
-      >
-        <q-list dense class="auth-list">
-          <q-item
-            v-if="ACCOUNT_UI_ENABLED && account"
-            class="auth-item auth-item-user"
+          <q-menu
+            class="auth-menu"
+            anchor="bottom right"
+            self="top right"
+            :offset="[4, 8]"
           >
-            <q-item-section>
-              <div class="auth-user-name">{{ account.login }}</div>
-              <div class="auth-user-role">
-                {{ roleLabel }}
-              </div>
-            </q-item-section>
-          </q-item>
+            <q-list dense class="auth-list">
+              <q-item
+                v-if="ACCOUNT_UI_ENABLED && account"
+                class="auth-item auth-item-user"
+              >
+                <q-item-section>
+                  <div class="auth-user-name">{{ account.login }}</div>
+                  <div class="auth-user-role">
+                    {{ roleLabel }}
+                  </div>
+                </q-item-section>
+              </q-item>
 
-          <q-separator v-if="ACCOUNT_UI_ENABLED && account" />
+              <q-separator v-if="ACCOUNT_UI_ENABLED && account" />
 
-          <!--
+              <!--
             Вход в админку убран с публичной части: администратор заходит
             напрямую на /administration.
             Личный кабинет скрыт флагом ACCOUNT_UI_ENABLED — портфель живёт
             в рамках сессии (см. config/features.js).
           -->
 
-          <q-item
-            v-if="ACCOUNT_UI_ENABLED && !account"
-            clickable
-            v-close-popup
-            class="auth-item"
-            to="/account"
-          >
-            <q-item-section>ВОЙТИ</q-item-section>
-          </q-item>
+              <q-item
+                v-if="ACCOUNT_UI_ENABLED && !account"
+                clickable
+                v-close-popup
+                class="auth-item"
+                to="/account"
+              >
+                <q-item-section>ВОЙТИ</q-item-section>
+              </q-item>
 
-          <q-item
-            v-if="ACCOUNT_UI_ENABLED && !account"
-            clickable
-            v-close-popup
-            class="auth-item"
-            to="/account?tab=register"
-          >
-            <q-item-section>РЕГИСТРАЦИЯ</q-item-section>
-          </q-item>
+              <q-item
+                v-if="ACCOUNT_UI_ENABLED && !account"
+                clickable
+                v-close-popup
+                class="auth-item"
+                to="/account?tab=register"
+              >
+                <q-item-section>РЕГИСТРАЦИЯ</q-item-section>
+              </q-item>
 
-          <q-item
-            clickable
-            v-close-popup
-            class="auth-item"
-            :to="ACCOUNT_UI_ENABLED ? '/account' : '/portfolio'"
-          >
-            <q-item-section>ПОРТФЕЛЬ</q-item-section>
-          </q-item>
+              <q-item
+                clickable
+                v-close-popup
+                class="auth-item"
+                :to="ACCOUNT_UI_ENABLED ? '/account' : '/portfolio'"
+              >
+                <q-item-section>ПОРТФЕЛЬ</q-item-section>
+              </q-item>
 
-          <q-item
-            v-if="ACCOUNT_UI_ENABLED && account"
-            clickable
-            v-close-popup
-            class="auth-item auth-item-exit"
-            @click="handleLogout"
-          >
-            <q-item-section>ВЫХОД</q-item-section>
-          </q-item>
-        </q-list>
-      </q-menu>
-    </q-btn>
+              <q-item
+                v-if="ACCOUNT_UI_ENABLED && account"
+                clickable
+                v-close-popup
+                class="auth-item auth-item-exit"
+                @click="handleLogout"
+              >
+                <q-item-section>ВЫХОД</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
+      </div>
+
+      <div class="address">Ростов-на-Дону · ул. Социалистическая, 73</div>
+    </div>
 
     <!-- БУРГЕР (только мобильная версия) -->
     <button
@@ -410,6 +415,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import PortfolioPanel from '../portfolio/PortfolioPanel.vue'
 import ChatSaveButton from '../chat/ChatSaveButton.vue'
+import HolidayDecor from './HolidayDecor.vue'
 import SmartChatPanel from '../chat/SmartChatPanel.vue'
 import { ACCOUNT_UI_ENABLED } from '../../config/features'
 import { useAccount } from '../../composables/useAccount'
@@ -450,12 +456,11 @@ async function handleLogout() {
 }
 
 const DEFAULT_MENU = [
-  { key: 'home', label: 'ГЛАВНАЯ СТРАНИЦА', url: '/' },
-  { key: 'vozmozhnosti', label: 'ВОЗМОЖНОСТИ', url: '/vozmozhnosti' },
-  { key: 'napravleniya', label: 'ДЕЯТЕЛЬНОСТЬ', url: '/napravleniya' },
+  { key: 'home', label: 'ГЛАВНАЯ', url: '/' },
+  { key: 'vozmozhnosti', label: 'КАРТА', url: '/vozmozhnosti' },
+  { key: 'napravleniya', label: 'НАПРАВЛЕНИЯ', url: '/napravleniya' },
   { key: 'novosti', label: 'НОВОСТИ', url: '/novosti' },
   { key: 'informaciya', label: 'ИНФОРМАЦИЯ', url: '/informaciya' },
-  { key: 'o-kompanii', label: 'О КОМПАНИИ', url: '/o-kompanii' },
   { key: 'kontakty', label: 'КОНТАКТЫ', url: '/kontakty' }
 ]
 
@@ -470,8 +475,36 @@ function isPortfolioUrl(url) {
   return String(url || '').replace(/\/+$/, '') === '/portfolio'
 }
 
+/* Пункт «О компании» убран из верхнего меню; фильтруем и старые данные CMS. */
+function isHiddenNavItem(item) {
+  const key = String(item?.key || '')
+    .trim()
+    .toLowerCase()
+  const url = String(item?.url || '')
+    .trim()
+    .replace(/\/+$/, '')
+
+  return key === 'o-kompanii' || url === '/o-kompanii'
+}
+
+/*
+ * Пункты меню в две строки: первое слово — на первой строке, остальные —
+ * на второй («Интерактивная карта» → «Интерактивная» / «карта»).
+ */
+function formatNavLabel(label) {
+  const text = String(label || '').trim()
+  const parts = text.split(/\s+/)
+
+  if (parts.length < 2) {
+    return text
+  }
+
+  return `${parts[0]}\n${parts.slice(1).join(' ')}`
+}
+
 const navItems = computed(() =>
   menuItems.value
+    .filter(item => !isHiddenNavItem(item))
     .map(item => ({ ...item, safeUrl: safeCmsUrl(item.url) }))
     .filter(item => item.safeUrl && !isPortfolioUrl(item.safeUrl))
 )
@@ -587,15 +620,15 @@ onMounted(async () => {
 .header {
   /* Высота минимальная, а не фиксированная: при нехватке ширины
      навигация переносится на следующую строку, а не наезжает на телефон. */
-  min-height: 78px;
+  min-height: 84px;
   height: auto;
 
   display: flex;
   align-items: center;
 
-  gap: 20px;
+  gap: 18px;
 
-  padding: 8px 24px;
+  padding: 10px 24px;
 
   background: #fff;
 
@@ -613,8 +646,6 @@ onMounted(async () => {
 /* Элементы, которые должны оставаться одной строкой */
 .address,
 .emails,
-.header-nav a,
-.header-nav .nav-portfolio,
 .phone,
 .socials,
 .smart-chat {
@@ -634,13 +665,20 @@ onMounted(async () => {
   text-decoration: none;
 }
 
+.brand-logo {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+}
+
 .logo {
   display: block;
 
   width: auto;
-  height: 42px;
+  height: 64px;
 
-  max-width: 150px;
+  max-width: 220px;
 
   object-fit: contain;
 }
@@ -654,14 +692,15 @@ onMounted(async () => {
 
   display: flex;
   flex-direction: column;
+  justify-content: center;
 
-  gap: 4px;
+  gap: 0;
 
-  min-width: 245px;
+  min-width: 200px;
 }
 
 .address {
-  color: #17212b;
+  color: #5b6873;
 
   font-size: 11px;
   font-weight: 700;
@@ -671,17 +710,21 @@ onMounted(async () => {
 
 .emails {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
 
-  font-size: 10px;
+  font-size: 13px;
+  line-height: 1.3;
 }
 
 .emails a {
   color: #5b6873;
 
+  font-size: 13px;
   font-weight: 700;
 
+  line-height: 1.3;
   text-decoration: none;
 }
 
@@ -702,7 +745,7 @@ onMounted(async () => {
   flex-wrap: wrap;
 
   /* Нижний отступ ряда вмещает подчёркивание активного пункта */
-  gap: 12px 22px;
+  gap: 10px 18px;
 
   min-width: 0;
 }
@@ -712,16 +755,25 @@ onMounted(async () => {
 
   color: #17212b;
 
-  font-size: 12px;
-  font-weight: 900;
+  font-size: 11px;
+  font-weight: 800;
 
-  letter-spacing: 0.25px;
+  letter-spacing: 0.15px;
+  line-height: 1.16;
 
   text-decoration: none;
 
   transition:
     color 0.15s ease,
     transform 0.15s ease;
+}
+
+.nav-label {
+  display: block;
+
+  white-space: pre-line;
+  line-height: 1.16;
+  text-align: center;
 }
 
 .header-nav a:hover {
@@ -752,7 +804,71 @@ onMounted(async () => {
 }
 
 /* ---------------------------------------------------------
-   ПОРТФЕЛЬ (кнопка с бейджем и выпадающей панелью)
+   ПРАВАЯ ЧАСТЬ: телефон, соцсети, чат, портфель; адрес ниже
+--------------------------------------------------------- */
+
+.header-side {
+  flex: 0 0 auto;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+
+  margin-left: auto;
+}
+
+.header-side-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.header-side .address {
+  width: 100%;
+  text-align: justify;
+  text-align-last: justify;
+}
+
+/* ---------------------------------------------------------
+   ПОРТФЕЛЬ (пиктограмма с бейджем и выпадающей панелью)
+--------------------------------------------------------- */
+
+.header-portfolio {
+  flex: 0 0 auto;
+
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+
+  padding: 0;
+
+  border-radius: 10px;
+
+  background: #f1f3f4;
+  color: #17212b;
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.header-portfolio:hover,
+.header-portfolio.is-active {
+  background: var(--albion-accent);
+  color: #fff;
+}
+
+.header-portfolio .nav-portfolio-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+}
+
+/* старые классы nav-portfolio оставлены для совместимости */
+/* ---------------------------------------------------------
+   СТАРЫЙ ПОРТФЕЛЬ В МЕНЮ
 --------------------------------------------------------- */
 
 /* Кнопка выглядит как обычная ссылка навигации */
@@ -818,7 +934,7 @@ onMounted(async () => {
 }
 
 /* ---------------------------------------------------------
-   PHONE
+   PHONE — белый текст и пиктограмма на красной плашке
 --------------------------------------------------------- */
 
 .phone {
@@ -829,34 +945,45 @@ onMounted(async () => {
 
   gap: 8px;
 
-  color: #17212b;
+  padding: 7px 14px 7px 8px;
 
-  font-size: 18px;
-  font-weight: 900;
+  border-radius: 999px;
+
+  background: var(--albion-accent, #e12a1f);
+  color: #fff;
+
+  font-size: 16px;
+  font-weight: 800;
 
   letter-spacing: 0.1px;
 
   text-decoration: none;
 
-  transition: color 0.15s ease;
+  box-shadow: 0 6px 14px rgba(225, 42, 31, 0.22);
+
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .phone:hover {
-  color: var(--albion-accent);
+  background: #c51f16;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(225, 42, 31, 0.3);
 }
 
 .phone-icon {
   display: grid;
   place-items: center;
 
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
 
   border-radius: 50%;
 
-  background: #f1f3f4;
+  background: rgba(255, 255, 255, 0.18);
 
-  color: #17212b;
+  color: #fff;
 }
 
 .phone-icon svg {
@@ -1108,24 +1235,38 @@ onMounted(async () => {
 
 @media (max-width: 1450px) {
   .header {
-    gap: 14px;
-    padding: 8px 18px;
+    gap: 12px;
+    padding: 8px 16px;
+  }
+
+  .logo {
+    height: 54px;
   }
 
   .header-contact {
-    min-width: 210px;
+    min-width: 145px;
   }
 
   .header-nav {
-    gap: 12px 14px;
+    gap: 8px 12px;
   }
 
   .header-nav a {
     font-size: 10px;
   }
 
+  .header-side-top {
+    gap: 6px;
+  }
+
   .phone {
-    font-size: 12px;
+    padding: 6px 11px 6px 7px;
+    font-size: 13px;
+  }
+
+  .phone-icon {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -1147,11 +1288,11 @@ onMounted(async () => {
 
     display: grid;
 
-    grid-template-columns: auto 1fr auto auto auto auto;
+    grid-template-columns: auto 1fr;
 
     grid-template-areas:
-      'brand spacer phone socials chat auth'
-      'nav nav nav nav nav nav';
+      'brand side'
+      'nav nav';
 
     align-items: center;
 
@@ -1165,33 +1306,19 @@ onMounted(async () => {
     grid-area: brand;
   }
 
-  .phone {
-    grid-area: phone;
-  }
-
-  .socials {
-    grid-area: socials;
-  }
-
-  .smart-chat {
-    grid-area: chat;
-  }
-
-  .auth-button {
-    grid-area: auth;
+  .header-side {
+    grid-area: side;
   }
 
   .header-nav {
     grid-area: nav;
 
-    display: grid;
-    grid-template-columns: repeat(4, max-content);
-
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    justify-items: center;
 
-    column-gap: 30px;
-    row-gap: 10px;
+    column-gap: 26px;
+    row-gap: 8px;
   }
 
   .header-nav a.router-link-exact-active::after {
@@ -1206,12 +1333,22 @@ onMounted(async () => {
 @media (max-width: 900px) {
   .header {
     min-height: 64px;
-    height: 64px;
+    height: auto;
+
+    display: flex;
+
+    gap: 8px;
+
+    padding: 8px 14px;
   }
 
   .logo {
-    height: 36px;
-    max-width: 125px;
+    height: 40px;
+    max-width: 140px;
+  }
+
+  .header-contact {
+    display: none;
   }
 
   /* Основная навигация уезжает в выпадающее меню */
@@ -1219,8 +1356,35 @@ onMounted(async () => {
     display: none;
   }
 
-  .phone {
+  .header-side {
     margin-left: auto;
+  }
+
+  .header-side .address {
+    display: none;
+  }
+
+  .header-side-top {
+    gap: 6px;
+  }
+
+  .phone {
+    padding: 5px 10px 5px 6px;
+    font-size: 12px;
+  }
+
+  .phone-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .smart-chat {
+    padding: 8px;
+  }
+
+  .header-portfolio {
+    width: 32px;
+    height: 32px;
   }
 
   /* ------------- Бургер ------------- */
@@ -1469,6 +1633,10 @@ onMounted(async () => {
 @media (max-width: 600px) {
   .phone span:last-child {
     display: none;
+  }
+
+  .phone {
+    padding: 5px;
   }
 
   .socials {

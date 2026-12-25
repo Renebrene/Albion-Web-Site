@@ -43,7 +43,12 @@
         </div>
 
         <div class="form-grid">
-          <div v-for="field in group.fields" :key="field.key" class="field">
+          <div
+            v-for="field in group.fields"
+            :key="field.key"
+            class="field"
+            :class="{ 'field--full': field.type === 'layers' }"
+          >
             <label>{{ field.label }}</label>
 
             <!-- Текстовое поле -->
@@ -102,6 +107,152 @@
                 value => onFieldChange(field.key, value ? 'true' : 'false')
               "
             />
+
+            <!-- Праздничные слои -->
+            <div
+              v-else-if="field.type === 'layers'"
+              class="holiday-layers-editor"
+            >
+              <div class="holiday-layers-actions">
+                <q-btn
+                  v-for="preset in holidayPresets"
+                  :key="preset.id"
+                  outline
+                  dense
+                  no-caps
+                  color="primary"
+                  :label="`Добавить: ${preset.title}`"
+                  @click="addHolidayLayer(preset.id)"
+                />
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="grey-7"
+                  label="Сбросить к набору по умолчанию"
+                  @click="resetHolidayLayers"
+                />
+              </div>
+
+              <div class="holiday-layer-list">
+                <div
+                  v-for="(layer, index) in holidayLayersDraft"
+                  :key="layer.id || `${layer.preset}-${index}`"
+                  class="holiday-layer-card"
+                >
+                  <div class="holiday-layer-head">
+                    <div class="holiday-layer-name">
+                      <b>{{ layer.title || 'Слой' }}</b>
+                      <span class="holiday-layer-preset">{{
+                        holidayPresets.find(p => p.id === layer.preset)
+                          ?.title || layer.preset
+                      }}</span>
+                    </div>
+                    <div class="holiday-layer-head-actions">
+                      <q-btn
+                        flat
+                        dense
+                        round
+                        icon="arrow_upward"
+                        :disable="index === 0"
+                        @click="moveHolidayLayer(index, -1)"
+                      />
+                      <q-btn
+                        flat
+                        dense
+                        round
+                        icon="arrow_downward"
+                        :disable="index === holidayLayersDraft.length - 1"
+                        @click="moveHolidayLayer(index, 1)"
+                      />
+                      <q-btn
+                        flat
+                        dense
+                        round
+                        color="negative"
+                        icon="delete"
+                        @click="removeHolidayLayer(index)"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="holiday-layer-grid">
+                    <q-input
+                      dense
+                      outlined
+                      label="Название"
+                      :model-value="layer.title"
+                      @update:model-value="
+                        v => updateHolidayLayer(index, { title: v })
+                      "
+                    />
+                    <q-select
+                      dense
+                      outlined
+                      label="Пресет"
+                      :model-value="layer.preset"
+                      :options="holidayPresets"
+                      option-value="id"
+                      option-label="title"
+                      emit-value
+                      map-options
+                      @update:model-value="
+                        v => updateHolidayLayer(index, { preset: v })
+                      "
+                    />
+                    <q-input
+                      dense
+                      outlined
+                      label="Начало (ММ-ДД)"
+                      :model-value="layer.start"
+                      mask="##-##"
+                      placeholder="12-01"
+                      @update:model-value="
+                        v => updateHolidayLayer(index, { start: v })
+                      "
+                    />
+                    <q-input
+                      dense
+                      outlined
+                      label="Конец (ММ-ДД)"
+                      :model-value="layer.end"
+                      mask="##-##"
+                      placeholder="01-31"
+                      @update:model-value="
+                        v => updateHolidayLayer(index, { end: v })
+                      "
+                    />
+                  </div>
+
+                  <div class="holiday-layer-toggles">
+                    <q-toggle
+                      :model-value="layer.enabled !== false"
+                      label="Включён"
+                      @update:model-value="
+                        v => updateHolidayLayer(index, { enabled: Boolean(v) })
+                      "
+                    />
+                    <q-toggle
+                      :model-value="layer.auto !== false"
+                      label="По датам автоматически"
+                      @update:model-value="
+                        v => updateHolidayLayer(index, { auto: Boolean(v) })
+                      "
+                    />
+                  </div>
+                </div>
+
+                <div v-if="!holidayLayersDraft.length" class="empty-text">
+                  Слоёв нет — добавьте пресет или сбросьте к набору по
+                  умолчанию.
+                </div>
+              </div>
+
+              <div class="field-hint">
+                Порядок важен: показывается последний активный слой. Для
+                новогоднего слоя уже есть пресет с еловой веткой и гирляндой.
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -645,6 +796,11 @@ import {
   encodeUrlState
 } from '../utils/urlState'
 import { adminRequest as request } from '../services/adminApi'
+import {
+  HOLIDAY_PRESETS,
+  normalizeHolidayLayers,
+  serializeHolidayLayers
+} from '../composables/useHolidayDecor'
 
 const router = useRouter()
 
@@ -906,10 +1062,11 @@ const GROUP_TITLES = {
   map: 'Карта',
   sides: 'Отображение сторон',
   links: 'Ссылки и QR',
-  appearance: 'Параметры внешнего вида'
+  appearance: 'Параметры внешнего вида',
+  holidays: 'Праздничные слои логотипа'
 }
 
-const GROUP_ORDER = ['map', 'sides', 'links', 'appearance']
+const GROUP_ORDER = ['map', 'sides', 'links', 'appearance', 'holidays']
 
 const fieldGroups = computed(() => {
   const groups = new Map()
@@ -939,6 +1096,63 @@ const fieldGroups = computed(() => {
 const values = ref({})
 const presets = ref([])
 const newPresetName = ref('')
+
+const holidayPresets = HOLIDAY_PRESETS
+
+const holidayLayersDraft = computed({
+  get() {
+    return normalizeHolidayLayers(values.value.holiday_layers || '[]')
+  },
+  set(next) {
+    values.value.holiday_layers = serializeHolidayLayers(next)
+  }
+})
+
+function updateHolidayLayer(index, patch) {
+  const next = holidayLayersDraft.value.map((item, i) =>
+    i === index ? { ...item, ...patch } : item
+  )
+  holidayLayersDraft.value = next
+}
+
+function addHolidayLayer(presetId) {
+  const preset =
+    holidayPresets.find(item => item.id === presetId) || holidayPresets[0]
+  if (!preset) return
+  const next = [
+    ...holidayLayersDraft.value,
+    {
+      id: `${preset.id}-${Date.now()}`,
+      preset: preset.id,
+      title: preset.title,
+      enabled: true,
+      auto: true,
+      start: preset.start,
+      end: preset.end
+    }
+  ]
+  holidayLayersDraft.value = next
+}
+
+function removeHolidayLayer(index) {
+  const next = holidayLayersDraft.value.filter((_, i) => i !== index)
+  holidayLayersDraft.value = next
+}
+
+function moveHolidayLayer(index, delta) {
+  const to = index + delta
+  const list = [...holidayLayersDraft.value]
+  if (to < 0 || to >= list.length) return
+  const [item] = list.splice(index, 1)
+  list.splice(to, 0, item)
+  holidayLayersDraft.value = list
+}
+
+function resetHolidayLayers() {
+  values.value.holiday_layers = ''
+  // normalize will fall back to defaults on read, but keep explicit default JSON
+  holidayLayersDraft.value = normalizeHolidayLayers('')
+}
 
 const toast = ref({ show: false, type: 'ok', text: '' })
 let toastTimer = null
@@ -1552,6 +1766,79 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 700;
   color: #66727c;
+}
+
+.field--full {
+  grid-column: 1 / -1;
+}
+
+.holiday-layers-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.holiday-layers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.holiday-layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.holiday-layer-card {
+  border: 1px solid #e4e6ea;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fafbfc;
+}
+
+.holiday-layer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.holiday-layer-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.holiday-layer-preset {
+  color: #7b8791;
+  font-size: 12px;
+}
+
+.holiday-layer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.holiday-layer-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .holiday-layer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .holiday-layer-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .color-control {

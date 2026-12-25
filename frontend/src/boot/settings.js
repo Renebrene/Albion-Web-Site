@@ -20,6 +20,7 @@ import { setShowDynCount } from '../config/dynCount'
 import { setLazyPopups } from '../config/lazyPopups'
 import { setShowConstructionIcons } from '../config/mapConstructionIcons'
 import { setUrlStateMode, setUrlStateTokenFormat } from '../config/urlStateMode'
+import { setHolidayLayers } from '../composables/useHolidayDecor'
 
 const SYSTEM_FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
@@ -149,6 +150,11 @@ export function applyAppearanceSettings(settings) {
   set('--albion-map-free', mapDotColors.value.free)
   set('--albion-map-busy', mapDotColors.value.busy)
   set('--albion-map-mixed', mapDotColors.value.mixed)
+
+  /* Праздничные слои поверх логотипа (см. composables/useHolidayDecor.js). */
+  if (settings.holiday_layers !== undefined) {
+    setHolidayLayers(settings.holiday_layers)
+  }
 
   /*
    * Шрифты Inter/Roboto/PT Sans/… лежат локально в src/assets/fonts и

@@ -33,6 +33,76 @@ WEIGHT_OPTIONS = [
     {"label": "Очень жирный (800)", "value": "800"},
 ]
 
+# Праздничные слои поверх логотипа. Пресеты задают рисовку и даты по
+# умолчанию; в настройках хранится список слоёв (JSON-строка), порядок —
+# приоритет: побеждает последний активный слой.
+HOLIDAY_PRESETS: dict[str, dict[str, str]] = {
+    "new_year": {
+        "title": "Новый год",
+        "start": "12-01",
+        "end": "01-31",
+    },
+    "feb23": {
+        "title": "23 февраля",
+        "start": "02-20",
+        "end": "02-24",
+    },
+    "mar8": {
+        "title": "8 Марта",
+        "start": "03-05",
+        "end": "03-09",
+    },
+    "may9": {
+        "title": "9 Мая",
+        "start": "05-07",
+        "end": "05-10",
+    },
+}
+
+DEFAULT_HOLIDAY_LAYERS: list[dict[str, Any]] = [
+    {
+        "id": "new-year",
+        "preset": "new_year",
+        "title": "Новый год",
+        "enabled": True,
+        "auto": True,
+        "start": "12-01",
+        "end": "01-31",
+    },
+    {
+        "id": "defenders-day",
+        "preset": "feb23",
+        "title": "23 февраля",
+        "enabled": True,
+        "auto": True,
+        "start": "02-20",
+        "end": "02-24",
+    },
+    {
+        "id": "womens-day",
+        "preset": "mar8",
+        "title": "8 Марта",
+        "enabled": True,
+        "auto": True,
+        "start": "03-05",
+        "end": "03-09",
+    },
+    {
+        "id": "victory-day",
+        "preset": "may9",
+        "title": "9 Мая",
+        "enabled": True,
+        "auto": True,
+        "start": "05-07",
+        "end": "05-10",
+    },
+]
+
+_HOLIDAY_DATE_RE = re.compile(
+    r"^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
+)
+_HOLIDAY_MAX_LAYERS = 50
+
 # Описание редактируемых параметров.
 # type: text | number | color | select | toggle
 # Для select обязательно options: [{label, value}]
@@ -229,6 +299,18 @@ SETTINGS_SCHEMA: list[dict[str, Any]] = [
         ],
         "default": "base64url",
     },
+    # ----------------------------------------------------------------
+    # Праздничные слои поверх логотипа. UI рисует отдельный редактор
+    # (тип layers), а значение хранится JSON-строкой, чтобы уложиться
+    # в текущую схему строковых настроек.
+    # ----------------------------------------------------------------
+    {
+        "key": "holiday_layers",
+        "label": "Праздничные слои",
+        "type": "layers",
+        "group": "holidays",
+        "default": json.dumps(DEFAULT_HOLIDAY_LAYERS, ensure_ascii=False),
+    },
 ]
 
 # Список ключей в порядке формы (для фронта)
@@ -329,6 +411,87 @@ def get_public_settings() -> dict:
     return {key: current.get(key, "") for key in SCHEMA_KEYS}
 
 
+def normalize_holiday_layers(raw: Any) -> str:
+    """Проверяет и нормализует JSON праздничных слоёв.
+
+    Возвращает компактную JSON-строку со стабильным порядком полей.
+    Пустой список допустим — он отключает все праздничные слои.
+    """
+    if isinstance(raw, str):
+        text = raw.strip()
+
+        if not text:
+            source: Any = []
+        else:
+            try:
+                source = json.loads(text)
+            except (json.JSONDecodeError, TypeError) as exc:
+                raise ValueError(
+                    "Праздничные слои: ожидается корректный JSON-список"
+                ) from exc
+    else:
+        source = raw
+
+    if not isinstance(source, list):
+        raise ValueError("Праздничные слои должны быть списком")
+
+    if len(source) > _HOLIDAY_MAX_LAYERS:
+        raise ValueError(
+            f"Праздничных слоёв слишком много (максимум {_HOLIDAY_MAX_LAYERS})"
+        )
+
+    result: list[dict[str, Any]] = []
+
+    for index, item in enumerate(source):
+        if not isinstance(item, dict):
+            raise ValueError("Каждый праздничный слой должен быть объектом")
+
+        preset_id = str(item.get("preset") or "").strip()
+        preset = HOLIDAY_PRESETS.get(preset_id)
+
+        if preset is None:
+            raise ValueError(
+                f"Неизвестный праздничный пресет: {preset_id or '—'}"
+            )
+
+        def _date(field: str) -> str:
+            value = str(item.get(field) or "").strip()
+
+            if not _HOLIDAY_DATE_RE.match(value):
+                raise ValueError(
+                    "Праздничный слой: дата "
+                    f"«{field}» должна быть в формате ММ-ДД"
+                )
+
+            return value
+
+        start = _date("start") if item.get("start") else preset["start"]
+        end = _date("end") if item.get("end") else preset["end"]
+
+        layer_id = re.sub(
+            r"[^\w-]+", "-", str(item.get("id") or "").strip()
+        ).strip("-")
+
+        if not layer_id:
+            layer_id = f"{preset_id}-{index + 1}"
+
+        title = str(item.get("title") or "").strip() or preset["title"]
+
+        result.append(
+            {
+                "id": layer_id,
+                "preset": preset_id,
+                "title": title[:120],
+                "enabled": bool(item.get("enabled", True)),
+                "auto": bool(item.get("auto", True)),
+                "start": start,
+                "end": end,
+            }
+        )
+
+    return json.dumps(result, ensure_ascii=False)
+
+
 def save_settings(settings: dict) -> dict:
     """Сохраняет текущие настройки (принимает любые ключи схемы)."""
     with get_connection() as conn:
@@ -346,6 +509,10 @@ def save_settings(settings: dict) -> dict:
                         raise ValueError(
                             f"Некорректный цвет для настройки «{key}»: ожидается #RRGGBB"
                         )
+
+                    if key == "holiday_layers":
+                        current[key] = normalize_holiday_layers(value)
+                        continue
 
                     current[key] = str(value)
 
