@@ -224,8 +224,15 @@
         </div>
       </section>
 
-      <section class="hero-promo hero-promo--video" aria-label="Видео-заставки">
-        <div class="hero-video-wrap">
+      <section
+        class="hero-promo hero-promo--video hero-phone"
+        aria-label="Видео-заставки"
+      >
+        <div class="hero-phone-left" aria-hidden="true">
+          <span class="hero-phone-camera"></span>
+          <span class="hero-phone-speaker"></span>
+        </div>
+        <div class="hero-video-wrap hero-phone-screen">
           <div class="hero-video-frame">
             <video
               v-if="activeVideo"
@@ -247,6 +254,11 @@
               Модуль готовится к размещению.
             </div>
           </div>
+        </div>
+        <div class="hero-phone-right" aria-hidden="true">
+          <span class="hero-phone-home">
+            <span class="hero-phone-home-inner"></span>
+          </span>
         </div>
       </section>
     </aside>
@@ -1341,6 +1353,74 @@ defineExpose({ next, prev, go })
   border-radius: var(--albion-radius-cards, 16px);
 }
 
+.hero-phone {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, #fbfbfc 0%, #eceff2 100%);
+  border: 2px solid #cfd6dc;
+  border-radius: 34px;
+  box-shadow:
+    0 12px 28px rgba(23, 33, 43, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.04);
+}
+
+.hero-phone-left,
+.hero-phone-right {
+  flex: 0 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.hero-phone-left {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hero-phone-camera {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #5b6670, #111 70%);
+  box-shadow: 0 0 0 2px #2a2f34;
+}
+
+.hero-phone-speaker {
+  width: 6px;
+  height: 46px;
+  border-radius: 999px;
+  background: #2b3137;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.15);
+}
+
+.hero-phone-right {
+  justify-content: center;
+}
+
+.hero-phone-home {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #b9c2ca;
+  background: linear-gradient(180deg, #f7f8f9, #e7ebee);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+.hero-phone-home-inner {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #bfc8d0;
+  border-radius: 3px;
+  background: transparent;
+}
+
 .hero-video-wrap {
   width: 100%;
   height: 100%;
@@ -1354,13 +1434,23 @@ defineExpose({ next, prev, go })
   border-radius: inherit;
 }
 
+.hero-phone-screen {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  background: #000;
+  border-radius: 4px;
+  border: 2px solid #1a1f24;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
 .hero-video-frame {
   width: min(100cqw, calc(100cqh * 2));
   height: min(100cqh, calc(100cqw / 2));
   aspect-ratio: 2 / 1;
   position: relative;
-  background: #fff;
-  border-radius: inherit;
+  background: #000;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -1371,14 +1461,16 @@ defineExpose({ next, prev, go })
   height: 100%;
   display: block;
   object-fit: contain;
-  background: #fff;
-  border-radius: inherit;
+  background: #000;
+  border-radius: 0;
 }
 
 .hero-video-empty {
   width: 100%;
   height: 100%;
   padding: 16px;
+  background: #000;
+  color: #9aa5ae;
 }
 
 .hero-promo-video {
@@ -1542,7 +1634,8 @@ defineExpose({ next, prev, go })
   flex: 1 1 auto;
   font-size: clamp(12px, 1vw, 17px);
   line-height: 1.25;
-  text-align: right;
+  text-align: left;
+  text-transform: uppercase;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
