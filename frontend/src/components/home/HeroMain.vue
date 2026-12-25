@@ -208,7 +208,10 @@
             <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
           </span>
           <span class="hero-promo-copy">
-            <span class="hero-promo-item-title">{{ promoItems[0].title }}</span>
+            <span
+              class="hero-promo-item-title"
+              v-html="safeHtml(promoItems[0].title)"
+            ></span>
             <span
               v-if="promoItems[0].text"
               class="hero-promo-item-text"
