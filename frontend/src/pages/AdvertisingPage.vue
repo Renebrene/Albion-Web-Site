@@ -2457,7 +2457,7 @@ function findCityForAddress(parts) {
  * Возвращаем до 6 уникальных адресов из текущего каталога.
  */
 const constructionVocabulary = computed(() =>
-  buildVocabulary(constructions.value)
+  buildVocabulary(filteredConstructions.value)
 )
 
 /*
@@ -2502,7 +2502,7 @@ function constructionAddressSuggestions(query) {
   const seen = new Set()
 
   const collect = (groups, corrected) => {
-    for (const item of constructions.value || []) {
+    for (const item of filteredConstructions.value || []) {
       const address = String(item?.address || '').trim()
 
       if (!address) {
