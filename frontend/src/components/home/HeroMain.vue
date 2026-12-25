@@ -168,7 +168,7 @@
       >
         <div class="hero-promo-head">
           <div class="hero-promo-heading">
-            <span class="hero-promo-eyebrow">Специальное предложение</span>
+            <span class="hero-promo-eyebrow">СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</span>
           </div>
         </div>
 
@@ -1036,11 +1036,12 @@ defineExpose({ next, prev, go })
 }
 
 .hero-promo-eyebrow {
-  color: #17212b;
+  color: var(--albion-accent, #e12a1f);
   font-size: clamp(13px, 1vw, 17px);
   font-weight: 900;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .hero-promo-all {
