@@ -909,6 +909,7 @@ defineExpose({ next, prev, go })
   font-weight: 900;
   line-height: 0.96;
   letter-spacing: -0.015em;
+  text-align: left;
 }
 
 .hero-text {
