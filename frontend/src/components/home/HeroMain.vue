@@ -1,14 +1,8 @@
 <template>
   <div
     class="hero-main"
-    @mouseenter="
-      hovered = true
-      syncAutoplay()
-    "
-    @mouseleave="
-      hovered = false
-      syncAutoplay()
-    "
+    @mouseenter="onHeroEnter"
+    @mouseleave="onHeroLeave"
   >
     <!-- ЛЕВАЯ ПОЛОВИНА: слайдер (3/4 высоты) + акционные объявления (1/4) -->
     <div class="hero-left">
@@ -503,6 +497,16 @@ function prev() {
 
 const AUTOPLAY_MS = 8000
 const hovered = ref(false)
+
+function onHeroEnter() {
+  hovered.value = true
+  syncAutoplay()
+}
+
+function onHeroLeave() {
+  hovered.value = false
+  syncAutoplay()
+}
 let timer = null
 let mounted = false
 
