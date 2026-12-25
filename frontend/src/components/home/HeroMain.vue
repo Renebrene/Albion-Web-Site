@@ -1275,7 +1275,7 @@ defineExpose({ next, prev, go })
   grid-row: 1;
 
   display: grid;
-  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--hero-gap);
   min-width: 0;
   min-height: 0;
@@ -1335,6 +1335,9 @@ defineExpose({ next, prev, go })
 .hero-promo--video {
   padding: 0;
   overflow: hidden;
+  aspect-ratio: 2 / 1;
+  align-self: end;
+  height: auto;
 }
 
 .hero-video-wrap {
