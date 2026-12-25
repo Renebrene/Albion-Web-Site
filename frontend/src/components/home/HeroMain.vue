@@ -1347,7 +1347,6 @@ defineExpose({ next, prev, go })
 .hero-promo--video {
   padding: 10px;
   overflow: hidden;
-  aspect-ratio: 2 / 1;
   align-self: end;
   height: auto;
   border-radius: var(--albion-radius-cards, 16px);
@@ -1366,6 +1365,7 @@ defineExpose({ next, prev, go })
     0 12px 28px rgba(23, 33, 43, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -2px 0 rgba(0, 0, 0, 0.04);
+  aspect-ratio: auto;
 }
 
 .hero-phone-left,
@@ -1438,7 +1438,8 @@ defineExpose({ next, prev, go })
 .hero-phone-screen {
   flex: 1 1 auto;
   min-width: 0;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
   background: #fff;
   border-radius: 2px;
   border: 0;
@@ -1446,8 +1447,8 @@ defineExpose({ next, prev, go })
 }
 
 .hero-video-frame {
-  width: min(100cqw, calc(100cqh * 2));
-  height: min(100cqh, calc(100cqw / 2));
+  width: 100%;
+  height: 100%;
   aspect-ratio: 2 / 1;
   position: relative;
   background: #000;
