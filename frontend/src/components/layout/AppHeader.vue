@@ -1,10 +1,12 @@
 <template>
   <header class="header">
+    <!-- ЧАСЫ / ПРАЗДНИЧНАЯ АТРИБУТИКА -->
+    <HolidayClock class="header-clock" />
+
     <!-- ЛОГОТИП -->
     <RouterLink to="/" class="brand" aria-label="Albion — главная страница">
       <span class="brand-logo">
         <img src="/logo.png" alt="Albion" class="logo" />
-        <HolidayDecor />
       </span>
     </RouterLink>
 
@@ -379,7 +381,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import PortfolioPanel from '../portfolio/PortfolioPanel.vue'
 import ChatSaveButton from '../chat/ChatSaveButton.vue'
-import HolidayDecor from './HolidayDecor.vue'
+import HolidayClock from './HolidayClock.vue'
 import SmartChatPanel from '../chat/SmartChatPanel.vue'
 import { ACCOUNT_UI_ENABLED } from '../../config/features'
 import { useAccount } from '../../composables/useAccount'
