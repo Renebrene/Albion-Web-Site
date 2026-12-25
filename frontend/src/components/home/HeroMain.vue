@@ -1266,7 +1266,7 @@ defineExpose({ next, prev, go })
 /* ------------------------------- направления (нижний ряд) ------------------------------- */
 
 .hero-directions-row {
-  grid-column: 1 / span 3;
+  grid-column: 1 / span 2;
   grid-row: 2;
 
   display: grid;
@@ -1420,7 +1420,7 @@ defineExpose({ next, prev, go })
 
 .hero-news {
   grid-column: 3;
-  grid-row: 1;
+  grid-row: 1 / span 2;
 
   display: flex;
   flex-direction: column;
