@@ -702,10 +702,11 @@ onMounted(async () => {
 .address {
   color: #5b6873;
 
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
 
   line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 
 .emails {
