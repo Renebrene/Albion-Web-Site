@@ -1515,12 +1515,23 @@ defineExpose({ next, prev, go })
 }
 
 .hero-directions-row .hero-dir-card {
-  padding: 12px 14px;
-  gap: 10px;
-  align-items: stretch;
+  padding: 14px 16px;
+  gap: 14px;
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.hero-directions-row .hero-dir-top {
+  display: contents;
+}
+
+.hero-directions-row .hero-dir-arrow {
+  display: none;
 }
 
 .hero-directions-row .hero-dir-title {
+  flex: 1 1 auto;
   font-size: clamp(12px, 1vw, 17px);
   line-height: 1.25;
   text-align: right;
@@ -1532,9 +1543,10 @@ defineExpose({ next, prev, go })
 }
 
 .hero-directions-row .hero-dir-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  flex: 0 0 auto;
 }
 
 /* ------------------------------- лента новостей ------------------------------- */
