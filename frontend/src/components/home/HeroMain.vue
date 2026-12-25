@@ -1033,6 +1033,7 @@ defineExpose({ next, prev, go })
   justify-content: flex-start;
   gap: clamp(10px, 1.2vh, 16px);
   overflow: hidden;
+  padding-top: clamp(24px, 8vh, 110px);
 }
 
 .hero-actions {
