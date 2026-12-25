@@ -702,7 +702,7 @@ onMounted(async () => {
 .address {
   color: #5b6873;
 
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 
   line-height: 1.2;
@@ -712,16 +712,16 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
 
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.3;
 }
 
 .emails a {
   color: #5b6873;
 
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 
   line-height: 1.3;
@@ -755,10 +755,10 @@ onMounted(async () => {
 
   color: #17212b;
 
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
 
-  letter-spacing: 0.15px;
+  letter-spacing: 0.2px;
   line-height: 1.16;
 
   text-decoration: none;
@@ -812,7 +812,7 @@ onMounted(async () => {
 
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: flex-end;
   gap: 5px;
 
   margin-left: auto;
@@ -821,14 +821,11 @@ onMounted(async () => {
 .header-side-top {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 10px;
 }
 
 .header-side .address {
-  width: 100%;
-  text-align: justify;
-  text-align-last: justify;
+  text-align: right;
 }
 
 /* ---------------------------------------------------------
@@ -1252,7 +1249,7 @@ onMounted(async () => {
   }
 
   .header-nav a {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .header-side-top {
