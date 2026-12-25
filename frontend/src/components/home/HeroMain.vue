@@ -27,59 +27,61 @@
 
               <h2 class="hero-title">{{ item.title || 'АЛЬБИОН' }}</h2>
 
-              <p
-                v-if="item.text"
-                class="hero-text"
-                v-html="safeHtml(item.text)"
-              ></p>
+              <div class="hero-stage-body">
+                <p
+                  v-if="item.text"
+                  class="hero-text"
+                  v-html="safeHtml(item.text)"
+                ></p>
 
-              <p v-if="item.slogan" class="hero-slogan">{{ item.slogan }}</p>
+                <p v-if="item.slogan" class="hero-slogan">{{ item.slogan }}</p>
 
-              <!-- Факты для слайда «Комплексные рекламные решения»:
-                 год основания и количество поверхностей из базы. -->
-              <div v-if="isComplexSlide(item, hi)" class="hero-facts">
-                <div class="hero-fact">
-                  <span>год основания</span>
-                  <b>{{ foundedYear }}</b>
+                <!-- Факты для слайда «Комплексные рекламные решения»:
+                   год основания и количество поверхностей из базы. -->
+                <div v-if="isComplexSlide(item, hi)" class="hero-facts">
+                  <div class="hero-fact">
+                    <span>год основания</span>
+                    <b>{{ foundedYear }}</b>
+                  </div>
+                  <div class="hero-fact">
+                    <span>рекламных поверхностей</span>
+                    <b>{{ surfacesCountLabel }}</b>
+                  </div>
                 </div>
-                <div class="hero-fact">
-                  <span>рекламных поверхностей</span>
-                  <b>{{ surfacesCountLabel }}</b>
+
+                <div
+                  v-if="item.extra === 'network_stats' && netStats"
+                  class="hero-net"
+                >
+                  <div class="hero-net-row hero-net-row--totals">
+                    <div class="hero-net-cell">
+                      <span class="hero-net-label">конструкций</span>
+                      <b class="hero-net-value">{{ netStats.constructions }}</b>
+                    </div>
+                    <div class="hero-net-cell">
+                      <span class="hero-net-label">сторон</span>
+                      <b class="hero-net-value">{{ netStats.sides }}</b>
+                    </div>
+                    <div class="hero-net-cell">
+                      <span class="hero-net-label">поверхностей</span>
+                      <b class="hero-net-value">{{ netStats.surfaces }}</b>
+                    </div>
+                  </div>
+
+                  <div class="hero-net-row hero-net-row--formats">
+                    <div
+                      v-for="f in netStats.formats || []"
+                      :key="f.name"
+                      class="hero-net-cell"
+                    >
+                      <span class="hero-net-label">{{ f.name }}</span>
+                      <b class="hero-net-value">{{ f.count }}</b>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div
-                v-if="item.extra === 'network_stats' && netStats"
-                class="hero-net"
-              >
-                <div class="hero-net-row hero-net-row--totals">
-                  <div class="hero-net-cell">
-                    <span class="hero-net-label">конструкций</span>
-                    <b class="hero-net-value">{{ netStats.constructions }}</b>
-                  </div>
-                  <div class="hero-net-cell">
-                    <span class="hero-net-label">сторон</span>
-                    <b class="hero-net-value">{{ netStats.sides }}</b>
-                  </div>
-                  <div class="hero-net-cell">
-                    <span class="hero-net-label">поверхностей</span>
-                    <b class="hero-net-value">{{ netStats.surfaces }}</b>
-                  </div>
-                </div>
-
-                <div class="hero-net-row hero-net-row--formats">
-                  <div
-                    v-for="f in netStats.formats || []"
-                    :key="f.name"
-                    class="hero-net-cell"
-                  >
-                    <span class="hero-net-label">{{ f.name }}</span>
-                    <b class="hero-net-value">{{ f.count }}</b>
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="itemButtons(item).length" class="hero-actions">
+              <div class="hero-actions">
                 <template v-for="btn in itemButtons(item)" :key="btn.key">
                   <q-btn
                     v-if="isFormButton(btn)"
@@ -847,11 +849,11 @@ defineExpose({ next, prev, go })
   position: relative;
   z-index: 1;
 
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  align-items: start;
+  justify-items: start;
   gap: clamp(10px, 1.3vh, 16px);
 
   height: 100%;
@@ -1020,11 +1022,25 @@ defineExpose({ next, prev, go })
   font-weight: 800;
 }
 
+.hero-stage-body {
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: clamp(10px, 1.2vh, 16px);
+  overflow: hidden;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 2px;
+  min-height: 42px;
+  align-items: flex-end;
+  align-self: end;
 }
 
 .hero-actions :deep(.hero-btn) {
