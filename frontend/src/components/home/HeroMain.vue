@@ -27,7 +27,11 @@
 
               <h2 class="hero-title">{{ item.title || 'АЛЬБИОН' }}</h2>
 
-              <p v-if="item.text" class="hero-text">{{ item.text }}</p>
+              <p
+                v-if="item.text"
+                class="hero-text"
+                v-html="safeHtml(item.text)"
+              ></p>
 
               <p v-if="item.slogan" class="hero-slogan">{{ item.slogan }}</p>
 
@@ -205,9 +209,11 @@
           </span>
           <span class="hero-promo-copy">
             <span class="hero-promo-item-title">{{ promoItems[0].title }}</span>
-            <span v-if="promoItems[0].text" class="hero-promo-item-text">{{
-              promoItems[0].text
-            }}</span>
+            <span
+              v-if="promoItems[0].text"
+              class="hero-promo-item-text"
+              v-html="safeHtml(promoItems[0].text)"
+            ></span>
           </span>
         </component>
         <div v-else class="hero-promo-empty">
@@ -217,24 +223,26 @@
 
       <section class="hero-promo hero-promo--video" aria-label="Видео-заставки">
         <div class="hero-video-wrap">
-          <video
-            v-if="activeVideo"
-            :key="activeVideo.id || activeVideo.video"
-            :src="activeVideo.video"
-            :poster="activeVideo.poster || undefined"
-            class="hero-video-el"
-            autoplay
-            muted
-            playsinline
-            preload="metadata"
-            :loop="videoPlaylist.length <= 1"
-            @ended="nextVideo"
-          ></video>
-          <div
-            v-else
-            class="hero-promo-empty hero-promo-empty--soft hero-video-empty"
-          >
-            Модуль готовится к размещению.
+          <div class="hero-video-frame">
+            <video
+              v-if="activeVideo"
+              :key="activeVideo.id || activeVideo.video"
+              :src="activeVideo.video"
+              :poster="activeVideo.poster || undefined"
+              class="hero-video-el"
+              autoplay
+              muted
+              playsinline
+              preload="metadata"
+              :loop="videoPlaylist.length <= 1"
+              @ended="nextVideo"
+            ></video>
+            <div
+              v-else
+              class="hero-promo-empty hero-promo-empty--soft hero-video-empty"
+            >
+              Модуль готовится к размещению.
+            </div>
           </div>
         </div>
       </section>
@@ -322,6 +330,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import DOMPurify from 'dompurify'
 
 import { normalizeMedia } from '../news/NewsMediaCarousel.vue'
 import { isFormButton, itemButtons } from './slides/slideButtons'
@@ -383,6 +392,10 @@ const DIRECTIONS = [
 
 function isInternalUrl(url) {
   return String(url || '').startsWith('/')
+}
+
+function safeHtml(value) {
+  return DOMPurify.sanitize(String(value || ''))
 }
 
 /* Слайд «Комплексные рекламные решения» — факты с данными из БД. */
@@ -1227,7 +1240,7 @@ defineExpose({ next, prev, go })
   overflow: hidden;
 
   color: #5b6873;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -1322,11 +1335,23 @@ defineExpose({ next, prev, go })
 }
 
 .hero-video-wrap {
-  position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  overflow: hidden;
+  container-type: size;
+}
+
+.hero-video-frame {
+  width: min(100cqw, calc(100cqh * 2));
+  height: min(100cqh, calc(100cqw / 2));
+  aspect-ratio: 2 / 1;
+  position: relative;
+  background: #fff;
 }
 
 .hero-video-el {
@@ -1335,11 +1360,12 @@ defineExpose({ next, prev, go })
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
-  background: #111;
+  object-fit: contain;
+  background: #fff;
 }
 
 .hero-video-empty {
+  width: 100%;
   height: 100%;
   padding: 16px;
 }

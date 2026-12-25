@@ -15,9 +15,11 @@
 
           <h1>{{ news.title }}</h1>
 
-          <p class="news-excerpt">
-            {{ news.excerpt }}
-          </p>
+          <p
+            v-if="news.excerpt"
+            class="news-excerpt"
+            v-html="safeHtml(news.excerpt)"
+          ></p>
 
           <!-- Медиа новости: фото, GIF и видео в карусели.
                Если медиа нет — блок не показываем. -->
@@ -28,11 +30,11 @@
             :alt="news.title"
           />
 
-          <div class="news-content">
-            <p v-for="(paragraph, index) in paragraphs" :key="index">
-              {{ paragraph }}
-            </p>
-          </div>
+          <div
+            v-if="safeContent"
+            class="news-content"
+            v-html="safeContent"
+          ></div>
         </main>
 
         <aside class="news-sidebar">
@@ -212,13 +214,20 @@ watch(news, value => {
 
 const media = computed(() => news.value?.media || [])
 
-const paragraphs = computed(() => {
-  if (!news.value?.content) return []
+function safeHtml(value) {
+  return DOMPurify.sanitize(String(value || ''))
+}
 
-  return news.value.content
-    .split(/\n+/)
-    .map(text => text.trim())
+const safeContent = computed(() => {
+  const raw = String(news.value?.content || '').trim()
+  if (!raw) return ''
+  if (/<[a-z][\s\S]*>/i.test(raw)) return DOMPurify.sanitize(raw)
+  return raw
+    .split(/\n\s*\n/)
+    .map(t => t.trim())
     .filter(Boolean)
+    .map(t => `<p>${DOMPurify.sanitize(t).replace(/\n/g, '<br>')}</p>`)
+    .join('')
 })
 
 const formattedDate = computed(() => {

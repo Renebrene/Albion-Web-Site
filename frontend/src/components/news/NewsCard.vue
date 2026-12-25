@@ -90,9 +90,10 @@
 
       <h2>{{ news.title }}</h2>
 
-      <p v-if="showExcerpt">
-        {{ news.excerpt }}
-      </p>
+      <p
+        v-if="showExcerpt"
+        v-html="DOMPurify.sanitize(String(news.excerpt || ''))"
+      ></p>
 
       <div class="news-read">
         Читать
@@ -104,6 +105,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import DOMPurify from 'dompurify'
 import { useRouter } from 'vue-router'
 import { normalizeMedia, coverIndex } from './NewsMediaCarousel.vue'
 
