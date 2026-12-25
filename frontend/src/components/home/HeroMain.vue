@@ -34,11 +34,9 @@
                   v-html="safeHtml(item.text)"
                 ></p>
 
-                <div class="hero-stage-bottom">
-                  <p v-if="item.slogan" class="hero-slogan">{{
-                    item.slogan
-                  }}</p>
+                <p v-if="item.slogan" class="hero-slogan">{{ item.slogan }}</p>
 
+                <div class="hero-stage-bottom">
                   <!-- Факты для слайда «Комплексные рекламные решения»:
                      год основания и количество поверхностей из базы. -->
                   <div v-if="isComplexSlide(item, hi)" class="hero-facts">
@@ -855,7 +853,7 @@ defineExpose({ next, prev, go })
   z-index: 1;
 
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   align-content: stretch;
   align-items: start;
   justify-items: start;
