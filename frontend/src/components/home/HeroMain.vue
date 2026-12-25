@@ -1206,7 +1206,7 @@ defineExpose({ next, prev, go })
   grid-row: 1;
 
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--hero-gap);
   min-width: 0;
   min-height: 0;
