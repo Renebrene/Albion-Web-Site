@@ -10,14 +10,6 @@
       </span>
     </RouterLink>
 
-    <!-- EMAIL (в две строки) -->
-    <div class="header-contact">
-      <div class="emails">
-        <a href="mailto:reclama@albion.su">reclama@albion.su</a>
-        <a href="mailto:albion3@albion.su">albion3@albion.su</a>
-      </div>
-    </div>
-
     <!-- НАВИГАЦИЯ (из CMS, фолбэк на дефолт) -->
     <nav class="header-nav">
       <template v-for="item in navItems" :key="item.key">
@@ -187,6 +179,11 @@
             />
           </q-menu>
         </q-btn>
+
+        <div class="header-emails" aria-label="Электронная почта">
+          <a href="mailto:reclama@albion.su">RECLAMA@ALBION.SU</a>
+          <a href="mailto:albion3@albion.su">ALBION3@ALBION.SU</a>
+        </div>
 
         <!--
       АВТОРИЗАЦИЯ. Пока личный кабинет скрыт (ACCOUNT_UI_ENABLED = false),
@@ -605,7 +602,7 @@ onMounted(async () => {
 
 /* Элементы, которые должны оставаться одной строкой */
 .address,
-.emails,
+.header-emails,
 .phone,
 .socials,
 .smart-chat {
@@ -669,27 +666,26 @@ onMounted(async () => {
   letter-spacing: 0.01em;
 }
 
-.emails {
+.header-emails {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-
-  font-size: 15px;
-  line-height: 1.3;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: 8px;
+  line-height: 1.2;
 }
 
-.emails a {
+.header-emails a {
   color: #5b6873;
-
-  font-size: 15px;
-  font-weight: 700;
-
-  line-height: 1.3;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
   text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
-.emails a:hover {
+.header-emails a:hover {
   color: var(--albion-accent);
 }
 
