@@ -8,13 +8,15 @@
         :aria-disabled="!safeCmsUrl(item.url)"
         :tabindex="safeCmsUrl(item.url) ? 0 : -1"
         class="footer-link"
-        title="Раздел в разработке"
       >
         {{ item.label }}
       </a>
     </nav>
 
     <div class="footer-right">
+      <div class="footer-address"
+        >г. Ростов-на-Дону, ул. Социалистическая, д.73</div
+      >
       <div class="footer-socials" aria-label="Социальные сети">
         <a
           href="https://vk.ru/albion_su"
@@ -91,8 +93,7 @@ const currentYear = new Date().getFullYear()
 
 const DEFAULT_FOOTER = [
   { key: 'privacy', label: 'Политика конфиденциальности', url: '#' },
-  { key: 'tech-requirements', label: 'Технические требования', url: '#' },
-  { key: 'sitemap', label: 'Карта сайта', url: '#' },
+  { key: 'sitemap', label: 'Карта сайта', url: '/sitemap.xml' },
   { key: 'legal', label: 'Юридическая информация', url: '#' }
 ]
 
@@ -133,6 +134,14 @@ onMounted(async () => {
   background: #17212b;
 
   color: rgba(255, 255, 255, 0.7);
+}
+
+.footer-address {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .footer-links {

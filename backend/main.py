@@ -938,3 +938,50 @@ if os.getenv("ALBION_SERVE_SPA", "").strip() == "1":
 
             return FileResponse(_spa_index)
 
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml(request: Request):
+    base = str(request.base_url).rstrip("/")
+    static_urls = [
+        "/",
+        "/vozmozhnosti",
+        "/napravleniya",
+        "/novosti",
+        "/informaciya",
+        "/kontakty",
+        "/policy",
+    ]
+    urls = list(static_urls)
+    try:
+        from backend.services.data_service import get_connection
+        with get_connection() as conn:
+            rows = conn.execute(
+                "SELECT slug, updated_at FROM news WHERE status = 'published' ORDER BY published_at DESC NULLS LAST, id DESC"
+            ).fetchall()
+        for slug, updated_at in rows:
+            if slug:
+                urls.append(f"/novosti/{slug}")
+    except Exception:
+        pass
+
+    def esc(value: str) -> str:
+        return (
+            value.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+            .replace("'", "&apos;")
+        )
+
+    items = []
+    for u in urls:
+        loc = esc(f"{base}{u}")
+        items.append(f"  <url><loc>{loc}</loc></url>")
+    xml = (
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+        + "\n".join(items)
+        + "\n</urlset>\n"
+    )
+    return Response(content=xml, media_type="application/xml")

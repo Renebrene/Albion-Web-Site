@@ -273,8 +273,6 @@
           </q-menu>
         </q-btn>
       </div>
-
-      <div class="address">Ростов-на-Дону · ул. Социалистическая, 73</div>
     </div>
 
     <!-- БУРГЕР (только мобильная версия) -->
@@ -328,10 +326,6 @@
         </nav>
 
         <div class="mobile-contacts">
-          <div class="mobile-address">
-            Ростов-на-Дону · ул. Социалистическая, 73
-          </div>
-
           <a href="tel:+78633203020" class="mobile-contact-link">
             8 (863) 320-30-20
           </a>
