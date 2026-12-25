@@ -1192,17 +1192,20 @@ defineExpose({ next, prev, go })
 /* ------------------------------- правая колонка модулей ------------------------------- */
 
 .hero-side-modules {
+  grid-column: 2;
+  grid-row: 1;
+
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  align-content: start;
   gap: var(--hero-gap);
   min-width: 0;
   min-height: 0;
-  height: 100%;
 }
 
 .hero-side-modules .hero-promo {
   min-height: 0;
-  height: 100%;
+  aspect-ratio: 2 / 1;
 }
 
 .hero-promo--solo,
