@@ -353,6 +353,7 @@ def _promo_dict(row, active_key: str | None = None) -> dict:
         media_storage_path,
         media_external_url,
         media_preview_path,
+        font_size,
     ) = row
     video_url = _resolve_storage_url(video_path)
     if not video_url and media_storage_path:
@@ -372,6 +373,7 @@ def _promo_dict(row, active_key: str | None = None) -> dict:
         "video": video_url,
         "poster": poster_url or _slide_image(image_path, "promo", active_key),
         "media_id": media_id,
+        "font_size": (font_size or "14"),
         "is_active": is_active,
         "updated_at": updated_at.isoformat() if updated_at else None,
     }
@@ -382,7 +384,8 @@ _PROMO_SELECT = """
         p.id, p.sort_order, p.title, p.text, p.image_path, p.url,
         p.is_active, p.updated_at,
         p.video_path, p.poster_path, p.media_id,
-        m.storage_path, m.external_url, m.preview_path
+        m.storage_path, m.external_url, m.preview_path,
+        p.font_size
     FROM home_promos p
     LEFT JOIN media m ON m.id = p.media_id
 """
@@ -420,6 +423,13 @@ def create_promo(data: dict) -> dict:
     poster_path = str(data.get("poster_path") or data.get("poster") or "")
     media_id = data.get("media_id")
     media_id = int(media_id) if media_id else None
+    font_size = str(data.get("font_size") or "14").strip().lower().replace("pt", "").replace("px", "")
+    try:
+        fs = int(float(font_size))
+    except Exception:
+        fs = 14
+    fs = max(6, fs)
+    font_size = str(fs)
     is_active = bool(data.get("is_active", True))
     with get_connection() as conn:
         with conn.transaction():
@@ -430,11 +440,11 @@ def create_promo(data: dict) -> dict:
             new = conn.execute(
                 """
                 INSERT INTO home_promos
-                    (sort_order, title, text, image_path, url, is_active, video_path, poster_path, media_id)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    (sort_order, title, text, image_path, url, is_active, video_path, poster_path, media_id, font_size)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (order, title, text, image_path, url, is_active, video_path, poster_path, media_id),
+                (order, title, text, image_path, url, is_active, video_path, poster_path, media_id, font_size),
             ).fetchone()
     return get_promo(int(new[0]))
 
@@ -465,12 +475,21 @@ def update_promo(promo_id: int, data: dict) -> Optional[dict]:
         "video": "video_path",
         "poster_path": "poster_path",
         "poster": "poster_path",
+        "font_size": "font_size",
     }
     for src, col in mapping.items():
         if src in data:
             value = str(data.get(src) or "")
             if col == "url":
                 value = clean_cms_url(value)
+            if col == "font_size":
+                raw = value.strip().lower().replace("pt", "").replace("px", "") or "14"
+                try:
+                    fs = int(float(raw))
+                except Exception:
+                    fs = 14
+                fs = max(6, fs)
+                value = str(fs)
             sets.append(f"{col} = %s")
             params.append(value)
     if "media_id" in data:

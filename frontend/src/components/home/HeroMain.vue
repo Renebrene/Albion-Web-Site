@@ -207,7 +207,10 @@
             />
             <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
           </span>
-          <span class="hero-promo-copy">
+          <span
+            class="hero-promo-copy"
+            :class="`hero-promo-copy--${promoItems[0].font_size || 'm'}`"
+          >
             <span
               class="hero-promo-item-title"
               v-html="safeHtml(promoItems[0].title)"
@@ -237,10 +240,11 @@
             <video
               v-if="activeVideo"
               :key="activeVideo.id || activeVideo.video"
+              ref="videoEl"
               :src="activeVideo.video"
               :poster="activeVideo.poster || undefined"
               class="hero-video-el"
-              autoplay
+              :autoplay="!videoPaused"
               muted
               playsinline
               preload="metadata"
@@ -255,10 +259,19 @@
             </div>
           </div>
         </div>
-        <div class="hero-phone-right" aria-hidden="true">
-          <span class="hero-phone-home">
+        <div class="hero-phone-right">
+          <button
+            type="button"
+            class="hero-phone-home"
+            :class="{ 'is-paused': videoPaused }"
+            :aria-label="
+              videoPaused ? 'Воспроизвести видео' : 'Остановить видео'
+            "
+            :title="videoPaused ? 'Воспроизвести' : 'Остановить'"
+            @click="toggleVideoPlayback"
+          >
             <span class="hero-phone-home-inner"></span>
-          </span>
+          </button>
         </div>
       </section>
     </aside>
@@ -413,6 +426,24 @@ function safeHtml(value) {
   return DOMPurify.sanitize(String(value || ''))
 }
 
+function promoFontStyle(item) {
+  const raw = String(item?.font_size || '14')
+    .trim()
+    .toLowerCase()
+  const map = { s: 12, m: 14, l: 18, xl: 24 }
+  let pt = map[raw]
+  if (!pt) {
+    const n = Number(raw.replace('pt', '').replace('px', ''))
+    pt = Number.isFinite(n) ? n : 14
+  }
+  pt = Math.max(6, Math.round(pt))
+  const textPt = Math.max(6, Math.round(pt * 0.8))
+  return {
+    '--promo-title-size': pt + 'pt',
+    '--promo-text-size': textPt + 'pt'
+  }
+}
+
 /* Слайд «Комплексные рекламные решения» — факты с данными из БД. */
 function isComplexSlide(item, hi) {
   return hi === 0 || /комплексные\s+рекламные\s+решения/i.test(item?.text || '')
@@ -508,6 +539,7 @@ const promoItems = computed(() => {
       image: item.image || '',
       video: item.video || '',
       poster: item.poster || item.image || '',
+      font_size: item.font_size || 'm',
       external: Boolean(item.url) && !isInternalUrl(item.url)
     }))
 
@@ -526,6 +558,7 @@ const promoItems = computed(() => {
       image: item._thumb || '',
       video: '',
       poster: item._thumb || '',
+      font_size: 'm',
       external: false
     }))
 })
@@ -535,6 +568,22 @@ const videoPlaylist = computed(() =>
   (props.videos || []).filter(v => v && v.video)
 )
 const videoIndex = ref(0)
+const videoEl = ref(null)
+const videoPaused = ref(false)
+
+function toggleVideoPlayback() {
+  const el = videoEl.value
+  if (!el) return
+  if (el.paused) {
+    const p = el.play()
+    if (p && typeof p.catch === 'function') p.catch(() => {})
+    videoPaused.value = false
+  } else {
+    el.pause()
+    videoPaused.value = true
+  }
+}
+
 const activeVideo = computed(
   () => videoPlaylist.value[videoIndex.value] || null
 )
@@ -1243,20 +1292,22 @@ defineExpose({ next, prev, go })
   overflow: hidden;
 
   color: #17212b;
-  font-size: clamp(12px, 0.95vw, 15px);
+  font-size: var(--promo-title-size, clamp(12px, 0.95vw, 15px));
   font-weight: 800;
   line-height: 1.2;
+  white-space: pre-line;
 }
 
 .hero-promo-item-text {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 
   color: #5b6873;
-  font-size: 12px;
+  font-size: var(--promo-text-size, 12px);
   line-height: 1.35;
+  white-space: pre-line;
 }
 
 .hero-promo-item--solo .hero-promo-item-title {
@@ -1266,6 +1317,31 @@ defineExpose({ next, prev, go })
 
 .hero-promo-item--solo .hero-promo-item-text {
   color: #5b6873;
+}
+
+.hero-promo-copy--s .hero-promo-item-title {
+  font-size: clamp(11px, 0.8vw, 13px);
+}
+.hero-promo-copy--s .hero-promo-item-text {
+  font-size: 11px;
+}
+.hero-promo-copy--m .hero-promo-item-title {
+  font-size: clamp(12px, 0.95vw, 15px);
+}
+.hero-promo-copy--m .hero-promo-item-text {
+  font-size: 12px;
+}
+.hero-promo-copy--l .hero-promo-item-title {
+  font-size: clamp(15px, 1.2vw, 20px);
+}
+.hero-promo-copy--l .hero-promo-item-text {
+  font-size: 14px;
+}
+.hero-promo-copy--xl .hero-promo-item-title {
+  font-size: clamp(18px, 1.5vw, 26px);
+}
+.hero-promo-copy--xl .hero-promo-item-text {
+  font-size: 16px;
 }
 
 .hero-promo-empty {
@@ -1412,6 +1488,22 @@ defineExpose({ next, prev, go })
   align-items: center;
   justify-content: center;
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+}
+.hero-phone-home:focus-visible {
+  outline: 2px solid #9aa5ae;
+  outline-offset: 2px;
+}
+.hero-phone-home.is-paused::after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 24px;
+  background: #d23b2f;
+  border-radius: 2px;
+  transform: rotate(35deg);
 }
 
 .hero-phone-home-inner {

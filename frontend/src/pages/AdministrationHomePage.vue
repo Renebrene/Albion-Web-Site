@@ -592,9 +592,15 @@
         </div>
 
         <div class="grid">
-          <label class="field">
-            <span>Заголовок</span>
-            <q-input v-model="promo.title" dense outlined />
+          <label class="field field--full">
+            <span>Заголовок (можно в несколько строк)</span>
+            <q-input
+              v-model="promo.title"
+              dense
+              outlined
+              type="textarea"
+              autogrow
+            />
           </label>
           <label class="field">
             <span>Ссылка (необязательно)</span>
@@ -605,8 +611,20 @@
               placeholder="/novosti/... или https://..."
             />
           </label>
+          <label class="field">
+            <span>Размер шрифта (pt)</span>
+            <q-input
+              v-model="promo.font_size"
+              dense
+              outlined
+              type="number"
+              min="6"
+              step="1"
+              placeholder="14"
+            />
+          </label>
           <label class="field field--full">
-            <span>Текст поверх картинки (необязательно)</span>
+            <span>Текст/описание (многострочно, поддерживается HTML)</span>
             <q-input
               v-model="promo.text"
               dense
@@ -1582,6 +1600,7 @@ async function saveBeforeLeave() {
       addChanged(body, 'url', promo.url, prev)
       addChanged(body, 'is_active', promo.is_active, prev)
       addChanged(body, 'media_id', promo.media_id, prev)
+      addChanged(body, 'font_size', promo.font_size, prev)
       if (!prev || promo.image !== prev.image) body.image_path = promo.image
       if (!prev || promo.video !== prev.video) body.video_path = promo.video
       if (Object.keys(body).length) {
@@ -2123,6 +2142,7 @@ async function savePromo(promo) {
         image_path: promo.image,
         video_path: promo.video || '',
         media_id: promo.media_id || null,
+        font_size: promo.font_size || 'm',
         is_active: promo.is_active
       })
     })
