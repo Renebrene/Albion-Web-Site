@@ -215,19 +215,6 @@
           Модуль готовится к размещению.
         </div>
       </section>
-
-      <section class="hero-promo hero-promo--placeholder" aria-label="Модуль">
-        <div class="hero-promo-head">
-          <div class="hero-promo-heading">
-            <span class="hero-promo-eyebrow hero-promo-eyebrow--muted"
-              >&nbsp;</span
-            >
-          </div>
-        </div>
-        <div class="hero-promo-empty hero-promo-empty--soft">
-          Модуль готовится к размещению.
-        </div>
-      </section>
     </aside>
 
     <!-- Направления деятельности: нижний ряд, растянут вправо под модули -->
@@ -1206,7 +1193,7 @@ defineExpose({ next, prev, go })
 
 .hero-side-modules {
   display: grid;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: var(--hero-gap);
   min-width: 0;
   min-height: 0;
