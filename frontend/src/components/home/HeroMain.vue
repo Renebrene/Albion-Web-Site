@@ -283,7 +283,7 @@
               aria-hidden="true"
             />
           </div>
-          <div class="hero-dir-title">{{ dir.title }}</div>
+          <div class="hero-dir-title" v-html="dir.title"></div>
         </q-card>
       </RouterLink>
     </section>
@@ -399,7 +399,7 @@ const DIRECTIONS = [
     to: '/informaciya?tab=37'
   },
   {
-    title: 'Цифровая полиграфия',
+    title: 'Цифровая<br>полиграфия',
     icon: 'print',
     to: '/napravleniya'
   }
@@ -1356,7 +1356,7 @@ defineExpose({ next, prev, go })
 .hero-phone {
   padding: 10px 12px;
   display: flex;
-  flex-direction: row-reverse;
+  flex-direction: row;
   align-items: center;
   gap: 10px;
   background: linear-gradient(180deg, #fbfbfc 0%, #eceff2 100%);
@@ -1439,10 +1439,10 @@ defineExpose({ next, prev, go })
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
-  background: #000;
-  border-radius: 4px;
-  border: 2px solid #1a1f24;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: #fff;
+  border-radius: 2px;
+  border: 0;
+  box-shadow: none;
 }
 
 .hero-video-frame {
@@ -1621,6 +1621,7 @@ defineExpose({ next, prev, go })
   align-items: center;
   flex-direction: row;
   justify-content: space-between;
+  overflow: visible;
 }
 
 .hero-directions-row .hero-dir-top {
@@ -1647,7 +1648,7 @@ defineExpose({ next, prev, go })
 .hero-directions-row .hero-dir-icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 0;
   flex: 0 0 auto;
 }
 
