@@ -181,16 +181,17 @@
           :rel="promoItems[0].external ? 'noopener noreferrer' : undefined"
           class="hero-promo-item hero-promo-item--solo"
         >
-          <img
-            v-if="promoItems[0].image"
-            :src="promoItems[0].image"
-            :alt="promoItems[0].title"
-            class="hero-promo-bg"
-            loading="lazy"
-            decoding="async"
-          />
-          <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
-          <span class="hero-promo-overlay"></span>
+          <span class="hero-promo-media">
+            <img
+              v-if="promoItems[0].image"
+              :src="promoItems[0].image"
+              :alt="promoItems[0].title"
+              class="hero-promo-bg"
+              loading="lazy"
+              decoding="async"
+            />
+            <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
+          </span>
           <span class="hero-promo-copy">
             <span class="hero-promo-item-title">{{ promoItems[0].title }}</span>
             <span v-if="promoItems[0].text" class="hero-promo-item-text">{{
@@ -1149,7 +1150,7 @@ defineExpose({ next, prev, go })
   flex-direction: column;
   gap: 4px;
 
-  padding: 14px 12px 10px;
+  padding: 12px 2px 2px;
   min-width: 0;
 }
 
@@ -1159,11 +1160,10 @@ defineExpose({ next, prev, go })
   -webkit-box-orient: vertical;
   overflow: hidden;
 
-  color: #fff;
+  color: #17212b;
   font-size: clamp(12px, 0.95vw, 15px);
   font-weight: 800;
   line-height: 1.2;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
 }
 
 .hero-promo-item-text {
@@ -1172,9 +1172,18 @@ defineExpose({ next, prev, go })
   -webkit-box-orient: vertical;
   overflow: hidden;
 
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 10px;
+  color: #5b6873;
+  font-size: 11px;
   line-height: 1.35;
+}
+
+.hero-promo-item--solo .hero-promo-item-title {
+  color: #17212b;
+  text-shadow: none;
+}
+
+.hero-promo-item--solo .hero-promo-item-text {
+  color: #5b6873;
 }
 
 .hero-promo-empty {
@@ -1196,16 +1205,16 @@ defineExpose({ next, prev, go })
   grid-row: 1;
 
   display: grid;
-  grid-template-rows: repeat(2, auto);
-  align-content: start;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: var(--hero-gap);
   min-width: 0;
   min-height: 0;
+  height: 100%;
 }
 
 .hero-side-modules .hero-promo {
   min-height: 0;
-  aspect-ratio: 2 / 1;
+  height: 100%;
 }
 
 .hero-promo--solo,
@@ -1214,11 +1223,35 @@ defineExpose({ next, prev, go })
 }
 
 .hero-promo-item--solo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   flex: 1 1 auto;
-  min-height: 0;
   width: 100%;
   min-width: 0;
   max-width: none;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.hero-promo-item--solo:hover,
+.hero-promo-item--solo:focus-visible {
+  transform: none;
+  box-shadow: none;
+  border-color: transparent;
+}
+
+.hero-promo-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #2a343d;
+  flex: 0 0 auto;
 }
 
 .hero-promo-eyebrow--muted {
