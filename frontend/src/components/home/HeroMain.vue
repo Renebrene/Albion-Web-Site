@@ -182,8 +182,19 @@
           class="hero-promo-item hero-promo-item--solo"
         >
           <span class="hero-promo-media">
+            <video
+              v-if="promoItems[0].video"
+              :src="promoItems[0].video"
+              :poster="promoItems[0].poster || promoItems[0].image || undefined"
+              class="hero-promo-bg hero-promo-video"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+            ></video>
             <img
-              v-if="promoItems[0].image"
+              v-else-if="promoItems[0].image"
               :src="promoItems[0].image"
               :alt="promoItems[0].title"
               class="hero-promo-bg"
@@ -204,16 +215,27 @@
         </div>
       </section>
 
-      <section class="hero-promo hero-promo--placeholder" aria-label="Модуль">
-        <div class="hero-promo-head">
-          <div class="hero-promo-heading">
-            <span class="hero-promo-eyebrow hero-promo-eyebrow--muted"
-              >&nbsp;</span
-            >
+      <section class="hero-promo hero-promo--video" aria-label="Видео-заставки">
+        <div class="hero-video-wrap">
+          <video
+            v-if="activeVideo"
+            :key="activeVideo.id || activeVideo.video"
+            :src="activeVideo.video"
+            :poster="activeVideo.poster || undefined"
+            class="hero-video-el"
+            autoplay
+            muted
+            playsinline
+            preload="metadata"
+            :loop="videoPlaylist.length <= 1"
+            @ended="nextVideo"
+          ></video>
+          <div
+            v-else
+            class="hero-promo-empty hero-promo-empty--soft hero-video-empty"
+          >
+            Модуль готовится к размещению.
           </div>
-        </div>
-        <div class="hero-promo-empty hero-promo-empty--soft">
-          Модуль готовится к размещению.
         </div>
       </section>
     </aside>
@@ -229,7 +251,7 @@
         <q-card flat class="hero-dir-card" v-ripple>
           <div class="hero-dir-top">
             <span class="hero-dir-icon">
-              <q-icon :name="dir.icon" size="20px" />
+              <q-icon :name="dir.icon" size="28px" />
             </span>
             <q-icon
               name="arrow_outward"
@@ -314,6 +336,10 @@ const props = defineProps({
     default: () => []
   },
   promos: {
+    type: Array,
+    default: () => []
+  },
+  videos: {
     type: Array,
     default: () => []
   },
@@ -445,13 +471,15 @@ const newsItems = computed(() =>
    Фолбэк на отмеченные новости, если промо ещё не заведены. */
 const promoItems = computed(() => {
   const direct = (props.promos || [])
-    .filter(item => item && (item.title || item.image))
+    .filter(item => item && (item.title || item.image || item.video))
     .map(item => ({
       id: item.id,
       title: item.title || '',
       text: item.text || '',
       href: isInternalUrl(item.url) ? item.url : item.url || '',
       image: item.image || '',
+      video: item.video || '',
+      poster: item.poster || item.image || '',
       external: Boolean(item.url) && !isInternalUrl(item.url)
     }))
 
@@ -468,8 +496,33 @@ const promoItems = computed(() => {
       text: '',
       href: `/novosti/${item.slug}`,
       image: item._thumb || '',
+      video: '',
+      poster: item._thumb || '',
       external: false
     }))
+})
+
+/* Видео-заставки для безымянного модуля (плейлист из админки). */
+const videoPlaylist = computed(() =>
+  (props.videos || []).filter(v => v && v.video)
+)
+const videoIndex = ref(0)
+const activeVideo = computed(
+  () => videoPlaylist.value[videoIndex.value] || null
+)
+
+function nextVideo() {
+  const total = videoPlaylist.value.length
+  if (!total) return
+  videoIndex.value = (videoIndex.value + 1) % total
+}
+
+watch(videoPlaylist, list => {
+  if (!list.length) {
+    videoIndex.value = 0
+    return
+  }
+  if (videoIndex.value >= list.length) videoIndex.value = 0
 })
 
 function thumbFor(item) {
@@ -1263,6 +1316,38 @@ defineExpose({ next, prev, go })
   color: #9aa5ae;
 }
 
+.hero-promo--video {
+  padding: 0;
+  overflow: hidden;
+}
+
+.hero-video-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #111;
+}
+
+.hero-video-el {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #111;
+}
+
+.hero-video-empty {
+  height: 100%;
+  padding: 16px;
+}
+
+.hero-promo-video {
+  object-fit: cover;
+}
+
 /* ------------------------------- направления (нижний ряд) ------------------------------- */
 
 .hero-directions-row {
@@ -1401,19 +1486,26 @@ defineExpose({ next, prev, go })
 }
 
 .hero-directions-row .hero-dir-card {
-  padding: 10px 12px;
-  gap: 8px;
+  padding: 12px 14px;
+  gap: 10px;
+  align-items: stretch;
 }
 
 .hero-directions-row .hero-dir-title {
-  font-size: clamp(11px, 0.9vw, 15px);
-  line-height: 1.2;
+  font-size: clamp(12px, 1vw, 17px);
+  line-height: 1.25;
+  text-align: right;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
 }
 
 .hero-directions-row .hero-dir-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
 
 /* ------------------------------- лента новостей ------------------------------- */

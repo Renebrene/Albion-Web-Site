@@ -43,6 +43,7 @@
               :items="heroItems(slide)"
               :news="news"
               :promos="promos"
+              :videos="heroVideos"
               :about="about"
               :net-stats="netStats"
               @open-form="gotoFormSlide"
@@ -135,6 +136,7 @@ const loadedSlideBgs = reactive(new Set())
 
 const news = ref([])
 const promos = ref([])
+const heroVideos = ref([])
 const about = ref(null)
 const netStats = ref(null)
 
@@ -244,6 +246,7 @@ async function load() {
     const data = await res.json()
     slides.value = Array.isArray(data.slides) ? data.slides : []
     promos.value = Array.isArray(data.promos) ? data.promos : []
+    heroVideos.value = Array.isArray(data.videos) ? data.videos : []
   } catch (exc) {
     slides.value = []
     loadError.value =

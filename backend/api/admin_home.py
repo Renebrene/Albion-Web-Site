@@ -14,11 +14,13 @@ from backend.services.home_service import (
     create_item,
     create_promo,
     create_slide,
+    create_video,
     delete_button,
     delete_feedback,
     delete_item,
     delete_promo,
     delete_slide,
+    delete_video,
     get_default_banner_code,
     get_item,
     get_preview_code,
@@ -26,13 +28,16 @@ from backend.services.home_service import (
     list_feedback,
     list_promos,
     list_slides,
+    list_videos,
     reorder_items,
     reorder_promos,
     reorder_slides,
+    reorder_videos,
     update_button,
     update_item,
     update_promo,
     update_slide,
+    update_video,
 )
 from backend.services.home_geo_service import (
     create_attraction,
@@ -380,6 +385,48 @@ def promos_reorder(payload: dict, auth=Depends(require_admin)):
     if not isinstance(ids, list) or not ids:
         raise HTTPException(status_code=400, detail="Нужен непустой список ids")
     return {"success": True, "promos": reorder_promos(ids)}
+
+# ---------------------------------------------------------------- видео-заставки
+
+
+@router.get("/videos")
+def videos_list(auth=Depends(require_admin)):
+    return {"success": True, "videos": list_videos()}
+
+
+@router.post("/videos")
+def video_create(payload: dict, auth=Depends(require_admin)):
+    try:
+        video = create_video(payload or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"success": True, "video": video, "videos": list_videos()}
+
+
+@router.patch("/videos/{video_id}")
+def video_update(video_id: int, payload: dict, auth=Depends(require_admin)):
+    try:
+        video = update_video(video_id, payload or {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if video is None:
+        raise HTTPException(status_code=404, detail="Видео не найдено")
+    return {"success": True, "video": video, "videos": list_videos()}
+
+
+@router.delete("/videos/{video_id}")
+def video_delete(video_id: int, auth=Depends(require_admin)):
+    if not delete_video(video_id):
+        raise HTTPException(status_code=404, detail="Видео не найдено")
+    return {"success": True, "videos": list_videos()}
+
+
+@router.post("/videos/reorder")
+def videos_reorder(payload: dict, auth=Depends(require_admin)):
+    ids = (payload or {}).get("ids")
+    if not isinstance(ids, list) or not ids:
+        raise HTTPException(status_code=400, detail="Нужен непустой список ids")
+    return {"success": True, "videos": reorder_videos(ids)}
 
 
 # ---------------------------------------------------------------- geo-контент

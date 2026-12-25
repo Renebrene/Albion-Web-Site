@@ -40,6 +40,7 @@
     >
       <q-tab name="slides" label="Слайды" />
       <q-tab name="promos" label="Специальные предложения" />
+      <q-tab name="videos" label="Видео-заставки" />
       <q-tab name="geo" label="Города и сообщения" />
     </q-tabs>
 
@@ -648,6 +649,37 @@
           </div>
         </div>
 
+        <div class="photo-row">
+          <div class="photo-preview promo-preview video-preview">
+            <video
+              v-if="promo.video"
+              :src="promo.video"
+              muted
+              playsinline
+              preload="metadata"
+              class="video-preview-el"
+            ></video>
+            <span v-else>нет видео</span>
+          </div>
+          <div class="photo-actions">
+            <MediaSourceButtons
+              dense
+              section="Слайдеры"
+              accept="video/*"
+              @pick="p => pickPromoVideo(promo, p)"
+              @notify="onMediaNotify"
+            />
+            <q-btn
+              v-if="promo.video"
+              flat
+              dense
+              no-caps
+              label="Убрать видео"
+              @click="clearPromoVideo(promo)"
+            />
+          </div>
+        </div>
+
         <div class="save-row">
           <q-btn
             color="primary"
@@ -665,6 +697,134 @@
       >
     </div>
 
+    <div v-show="tab === 'videos'" class="section-card promo-admin">
+      <div class="section-title">
+        <div>
+          <div>Видео-заставки</div>
+          <div class="hint"
+            >Плейлист для модуля на главной. Видео берутся из медиатеки (при
+            загрузке конвертируются в MP4). В модуле играют по кругу.</div
+          >
+        </div>
+        <q-btn
+          color="primary"
+          no-caps
+          icon="add"
+          label="Добавить видео"
+          @click="addVideo"
+        />
+      </div>
+
+      <div
+        v-for="(video, videoIndex) in videos"
+        :key="video.id"
+        class="promo-card"
+      >
+        <div class="slide-head">
+          <span class="slide-order">#{{ videoIndex + 1 }}</span>
+          <span
+            class="badge"
+            :class="video.is_active ? 'badge-on' : 'badge-off'"
+            >{{ video.is_active ? 'активно' : 'скрыто' }}</span
+          >
+          <span class="slide-head-actions">
+            <q-btn
+              flat
+              dense
+              round
+              icon="arrow_upward"
+              :disable="videoIndex === 0"
+              @click="moveVideo(video, -1)"
+            />
+            <q-btn
+              flat
+              dense
+              round
+              icon="arrow_downward"
+              :disable="videoIndex === videos.length - 1"
+              @click="moveVideo(video, 1)"
+            />
+            <q-btn
+              flat
+              dense
+              no-caps
+              :label="video.is_active ? 'Скрыть' : 'Показать'"
+              @click="toggleVideoActive(video)"
+            />
+            <q-btn
+              color="negative"
+              flat
+              dense
+              no-caps
+              label="Удалить"
+              @click="removeVideo(video)"
+            />
+          </span>
+        </div>
+
+        <div class="grid">
+          <label class="field field--full">
+            <span>Название (для админки)</span>
+            <q-input v-model="video.title" dense outlined />
+          </label>
+          <label class="field field--full">
+            <span>Видео URL / путь (MP4)</span>
+            <q-input
+              v-model="video.video"
+              dense
+              outlined
+              placeholder="/storage/... или https://..."
+            />
+          </label>
+        </div>
+
+        <div class="photo-row">
+          <div class="photo-preview promo-preview video-preview">
+            <video
+              v-if="video.video"
+              :src="video.video"
+              muted
+              playsinline
+              preload="metadata"
+              class="video-preview-el"
+            ></video>
+            <span v-else>нет видео</span>
+          </div>
+          <div class="photo-actions">
+            <MediaSourceButtons
+              dense
+              section="Слайдеры"
+              accept="video/*"
+              @pick="p => pickVideoMedia(video, p)"
+              @notify="onMediaNotify"
+            />
+            <q-btn
+              v-if="video.video"
+              flat
+              dense
+              no-caps
+              label="Убрать видео"
+              @click="clearVideoMedia(video)"
+            />
+          </div>
+        </div>
+
+        <div class="save-row">
+          <q-btn
+            color="primary"
+            no-caps
+            label="Сохранить видео"
+            :loading="savingKey === `video-${video.id}`"
+            :disable="!dirty"
+            @click="saveVideo(video)"
+          />
+        </div>
+      </div>
+
+      <div v-if="!videos.length" class="empty-text"
+        >Видео-заставок пока нет — добавьте первую.</div
+      >
+    </div>
     <div v-show="tab === 'geo'">
       <!-- Geo-контент слайда «Возможности» -->
       <section class="section-card geo-admin">
@@ -950,6 +1110,7 @@ const router = useRouter()
 const tab = ref('slides')
 const slides = ref([])
 const promos = ref([])
+const videos = ref([])
 const loading = ref(false)
 const error = ref('')
 const success = ref('')
@@ -972,6 +1133,7 @@ function showSuccess(message) {
  */
 const savedSlides = ref(null)
 const savedPromos = ref(null)
+const savedVideos = ref(null)
 const savedGeoSettings = ref(null)
 const savedGeoLocations = ref(null)
 const savedGeoAttractions = ref(null)
@@ -1038,6 +1200,17 @@ function markPromosSaved() {
   savedPromos.value = promosSnapshot()
 }
 
+function videosSnapshot() {
+  const result = {}
+  for (const item of videos.value || [])
+    result[String(item.id)] = JSON.stringify(item)
+  return result
+}
+
+function markVideosSaved() {
+  savedVideos.value = videosSnapshot()
+}
+
 function markPromoSavedById(id) {
   if (savedPromos.value === null) savedPromos.value = {}
   const next = { ...savedPromos.value }
@@ -1094,6 +1267,7 @@ function markGeoSaved() {
 function markSaved() {
   markSlidesSaved()
   markPromosSaved()
+  markVideosSaved()
   markGeoSaved()
 }
 
@@ -1108,6 +1282,13 @@ const dirty = computed(() => {
   if (
     savedPromos.value !== null &&
     snapshotsDiffer(promosSnapshot(), savedPromos.value)
+  ) {
+    return true
+  }
+
+  if (
+    savedVideos.value !== null &&
+    snapshotsDiffer(videosSnapshot(), savedVideos.value)
   ) {
     return true
   }
@@ -1400,15 +1581,32 @@ async function saveBeforeLeave() {
       addChanged(body, 'text', promo.text, prev)
       addChanged(body, 'url', promo.url, prev)
       addChanged(body, 'is_active', promo.is_active, prev)
+      addChanged(body, 'media_id', promo.media_id, prev)
       if (!prev || promo.image !== prev.image) body.image_path = promo.image
+      if (!prev || promo.video !== prev.video) body.video_path = promo.video
       if (Object.keys(body).length) {
         await patchSaved(`/api/admin/home/promos/${promo.id}`, body)
+      }
+    }
+
+    // Видео-заставки
+    const savedVideosRaw = savedPlacesById(savedVideos.value)
+    for (const video of videos.value || []) {
+      const prev = savedVideosRaw[String(video.id)] || null
+      const body = {}
+      addChanged(body, 'title', video.title, prev)
+      addChanged(body, 'is_active', video.is_active, prev)
+      addChanged(body, 'media_id', video.media_id, prev)
+      if (!prev || video.video !== prev.video) body.video_path = video.video
+      if (Object.keys(body).length) {
+        await patchSaved(`/api/admin/home/videos/${video.id}`, body)
       }
     }
 
     const data = await requestSaved('/api/admin/home/slides')
     setSlides(data.slides || [])
     await loadPromos()
+    await loadVideos()
     await loadGeo()
     markSaved()
     resolveLeave(true)
@@ -1771,6 +1969,16 @@ async function loadPromos() {
   }
 }
 
+async function loadVideos() {
+  try {
+    const data = await requestSaved('/api/admin/home/videos')
+    videos.value = data.videos || []
+    markVideosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
 async function load() {
   loading.value = true
   error.value = ''
@@ -1778,7 +1986,8 @@ async function load() {
   try {
     const [slidesData] = await Promise.all([
       requestSaved('/api/admin/home/slides'),
-      loadPromos()
+      loadPromos(),
+      loadVideos()
     ])
     setSlides(slidesData.slides)
   } catch (exc) {
@@ -1786,6 +1995,100 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+async function addVideo() {
+  error.value = ''
+  try {
+    const data = await requestSaved('/api/admin/home/videos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Новая заставка', is_active: true })
+    })
+    videos.value = data.videos || []
+    markVideosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
+async function saveVideo(video) {
+  savingKey.value = `video-${video.id}`
+  error.value = ''
+  try {
+    const data = await requestSaved(`/api/admin/home/videos/${video.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: video.title,
+        video_path: video.video,
+        media_id: video.media_id || null,
+        is_active: video.is_active
+      })
+    })
+    videos.value = data.videos || videos.value
+    markVideosSaved()
+    showSuccess('Видео сохранено')
+  } catch (exc) {
+    error.value = String(exc)
+  } finally {
+    savingKey.value = null
+  }
+}
+
+async function removeVideo(video) {
+  if (!window.confirm('Удалить видео из плейлиста?')) return
+  try {
+    const data = await requestSaved(`/api/admin/home/videos/${video.id}`, {
+      method: 'DELETE'
+    })
+    videos.value = data.videos || []
+    markVideosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
+async function toggleVideoActive(video) {
+  video.is_active = !video.is_active
+  await saveVideo(video)
+}
+
+async function moveVideo(video, delta) {
+  const from = videos.value.findIndex(v => v.id === video.id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= videos.value.length) return
+  const ids = videos.value.map(v => v.id)
+  const tmp = ids[from]
+  ids[from] = ids[to]
+  ids[to] = tmp
+  try {
+    const data = await requestSaved('/api/admin/home/videos/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    })
+    videos.value = data.videos || []
+    markVideosSaved()
+  } catch (exc) {
+    error.value = String(exc)
+  }
+}
+
+async function pickVideoMedia(video, picked) {
+  if (!picked) return
+  // picked from media picker: {id, url, ...} or url string
+  const url = picked.url || picked.video || picked.src || ''
+  const mediaId = picked.id || picked.media_id || null
+  video.video = url
+  if (mediaId) video.media_id = mediaId
+  await saveVideo(video)
+}
+
+async function clearVideoMedia(video) {
+  video.video = ''
+  video.media_id = null
+  await saveVideo(video)
 }
 
 async function addPromo() {
@@ -1818,6 +2121,8 @@ async function savePromo(promo) {
         text: promo.text,
         url: promo.url,
         image_path: promo.image,
+        video_path: promo.video || '',
+        media_id: promo.media_id || null,
         is_active: promo.is_active
       })
     })
@@ -1877,6 +2182,21 @@ async function pickPromoImage(promo, picked) {
 
 async function clearPromoImage(promo) {
   promo.image = ''
+  await savePromo(promo)
+}
+
+async function pickPromoVideo(promo, picked) {
+  if (!picked) return
+  const url = picked.url || picked.video || picked.src || ''
+  const mediaId = picked.id || picked.media_id || null
+  promo.video = url
+  if (mediaId) promo.media_id = mediaId
+  await savePromo(promo)
+}
+
+async function clearPromoVideo(promo) {
+  promo.video = ''
+  promo.media_id = null
   await savePromo(promo)
 }
 
@@ -2496,6 +2816,20 @@ onBeforeUnmount(() => {
   font-weight: 800;
   line-height: 1.2;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+.video-preview {
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-preview-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .page-header {

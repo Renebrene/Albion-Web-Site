@@ -328,6 +328,15 @@ def _fetch_slides(
     return slides
 
 
+def _resolve_storage_url(path: str | None) -> str:
+    sp = str(path or "").strip()
+    if not sp:
+        return ""
+    if sp.startswith(("http://", "https://", "/")):
+        return sp
+    return f"/storage/{sp.lstrip('/')}"
+
+
 def _promo_dict(row, active_key: str | None = None) -> dict:
     (
         promo_id,
@@ -338,7 +347,21 @@ def _promo_dict(row, active_key: str | None = None) -> dict:
         url,
         is_active,
         updated_at,
+        video_path,
+        poster_path,
+        media_id,
+        media_storage_path,
+        media_external_url,
+        media_preview_path,
     ) = row
+    video_url = _resolve_storage_url(video_path)
+    if not video_url and media_storage_path:
+        video_url = _resolve_storage_url(media_storage_path)
+    if not video_url and media_external_url:
+        video_url = _resolve_storage_url(media_external_url)
+    poster_url = _resolve_storage_url(poster_path)
+    if not poster_url and media_preview_path:
+        poster_url = _resolve_storage_url(media_preview_path)
     return {
         "id": promo_id,
         "sort_order": sort_order,
@@ -346,20 +369,33 @@ def _promo_dict(row, active_key: str | None = None) -> dict:
         "text": text or "",
         "image": _slide_image(image_path, "promo", active_key),
         "url": url or "",
+        "video": video_url,
+        "poster": poster_url or _slide_image(image_path, "promo", active_key),
+        "media_id": media_id,
         "is_active": is_active,
         "updated_at": updated_at.isoformat() if updated_at else None,
     }
 
 
+_PROMO_SELECT = """
+    SELECT
+        p.id, p.sort_order, p.title, p.text, p.image_path, p.url,
+        p.is_active, p.updated_at,
+        p.video_path, p.poster_path, p.media_id,
+        m.storage_path, m.external_url, m.preview_path
+    FROM home_promos p
+    LEFT JOIN media m ON m.id = p.media_id
+"""
+
+
 def _fetch_promos(conn, *, only_active: bool) -> list[dict]:
     active_key = fetch_active_import_key(conn)
-    where = "WHERE is_active = TRUE" if only_active else ""
+    where = "WHERE p.is_active = TRUE" if only_active else ""
     rows = conn.execute(
         f"""
-        SELECT id, sort_order, title, text, image_path, url, is_active, updated_at
-        FROM home_promos
+        {_PROMO_SELECT}
         {where}
-        ORDER BY sort_order, id
+        ORDER BY p.sort_order, p.id
         """
     ).fetchall()
     return [_promo_dict(row, active_key) for row in rows]
@@ -380,6 +416,10 @@ def create_promo(data: dict) -> dict:
     text = str(data.get("text") or "")
     image_path = str(data.get("image_path") or data.get("image") or "")
     url = clean_cms_url(str(data.get("url") or ""))
+    video_path = str(data.get("video_path") or data.get("video") or "")
+    poster_path = str(data.get("poster_path") or data.get("poster") or "")
+    media_id = data.get("media_id")
+    media_id = int(media_id) if media_id else None
     is_active = bool(data.get("is_active", True))
     with get_connection() as conn:
         with conn.transaction():
@@ -389,11 +429,12 @@ def create_promo(data: dict) -> dict:
             order = int(row[0]) if row else 0
             new = conn.execute(
                 """
-                INSERT INTO home_promos (sort_order, title, text, image_path, url, is_active)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                INSERT INTO home_promos
+                    (sort_order, title, text, image_path, url, is_active, video_path, poster_path, media_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (order, title, text, image_path, url, is_active),
+                (order, title, text, image_path, url, is_active, video_path, poster_path, media_id),
             ).fetchone()
     return get_promo(int(new[0]))
 
@@ -402,9 +443,9 @@ def get_promo(promo_id: int) -> Optional[dict]:
     with get_connection() as conn:
         active_key = fetch_active_import_key(conn)
         row = conn.execute(
-            """
-            SELECT id, sort_order, title, text, image_path, url, is_active, updated_at
-            FROM home_promos WHERE id = %s
+            f"""
+            {_PROMO_SELECT}
+            WHERE p.id = %s
             """,
             (int(promo_id),),
         ).fetchone()
@@ -420,6 +461,10 @@ def update_promo(promo_id: int, data: dict) -> Optional[dict]:
         "image_path": "image_path",
         "image": "image_path",
         "url": "url",
+        "video_path": "video_path",
+        "video": "video_path",
+        "poster_path": "poster_path",
+        "poster": "poster_path",
     }
     for src, col in mapping.items():
         if src in data:
@@ -428,6 +473,10 @@ def update_promo(promo_id: int, data: dict) -> Optional[dict]:
                 value = clean_cms_url(value)
             sets.append(f"{col} = %s")
             params.append(value)
+    if "media_id" in data:
+        mid = data.get("media_id")
+        sets.append("media_id = %s")
+        params.append(int(mid) if mid else None)
     if "is_active" in data:
         sets.append("is_active = %s")
         params.append(bool(data.get("is_active")))
@@ -465,11 +514,178 @@ def reorder_promos(ids: list[int]) -> list[dict]:
     return list_promos()
 
 
+def _video_dict(row) -> dict:
+    (
+        video_id,
+        sort_order,
+        title,
+        media_id,
+        video_path,
+        poster_path,
+        is_active,
+        updated_at,
+        media_storage_path,
+        media_external_url,
+        media_preview_path,
+        media_mime,
+    ) = row
+    url = (video_path or "").strip()
+    poster = (poster_path or "").strip()
+    if not url and media_storage_path:
+        sp = str(media_storage_path)
+        if sp.startswith(("http://", "https://", "/")):
+            url = sp
+        else:
+            url = f"/storage/{sp.lstrip('/')}"
+    if not url and media_external_url:
+        url = str(media_external_url)
+    if not poster and media_preview_path:
+        sp = str(media_preview_path)
+        if sp.startswith(("http://", "https://", "/")):
+            poster = sp
+        else:
+            poster = f"/storage/{sp.lstrip('/')}"
+    return {
+        "id": video_id,
+        "sort_order": sort_order,
+        "title": title or "",
+        "media_id": media_id,
+        "video": url,
+        "poster": poster,
+        "is_active": is_active,
+        "updated_at": updated_at.isoformat() if updated_at else None,
+    }
+
+
+def _fetch_videos(conn, *, only_active: bool) -> list[dict]:
+    where = "WHERE v.is_active = TRUE" if only_active else ""
+    rows = conn.execute(
+        f"""
+        SELECT
+            v.id, v.sort_order, v.title, v.media_id,
+            v.video_path, v.poster_path, v.is_active, v.updated_at,
+            m.storage_path, m.external_url, m.preview_path, m.mime_type
+        FROM home_videos v
+        LEFT JOIN media m ON m.id = v.media_id
+        {where}
+        ORDER BY v.sort_order, v.id
+        """
+    ).fetchall()
+    return [_video_dict(row) for row in rows]
+
+
+def list_videos() -> list[dict]:
+    with get_connection() as conn:
+        return _fetch_videos(conn, only_active=False)
+
+
+def get_public_videos() -> list[dict]:
+    with get_connection() as conn:
+        return _fetch_videos(conn, only_active=True)
+
+
+def create_video(data: dict) -> dict:
+    title = str(data.get("title") or "")
+    media_id = data.get("media_id")
+    video_path = str(data.get("video_path") or data.get("video") or "")
+    poster_path = str(data.get("poster_path") or data.get("poster") or "")
+    is_active = bool(data.get("is_active", True))
+    media_id = int(media_id) if media_id else None
+    with get_connection() as conn:
+        with conn.transaction():
+            row = conn.execute(
+                "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM home_videos"
+            ).fetchone()
+            order = int(row[0]) if row else 0
+            new = conn.execute(
+                """
+                INSERT INTO home_videos (sort_order, title, media_id, video_path, poster_path, is_active)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (order, title, media_id, video_path, poster_path, is_active),
+            ).fetchone()
+    return get_video(int(new[0]))
+
+
+def get_video(video_id: int) -> Optional[dict]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                v.id, v.sort_order, v.title, v.media_id,
+                v.video_path, v.poster_path, v.is_active, v.updated_at,
+                m.storage_path, m.external_url, m.preview_path, m.mime_type
+            FROM home_videos v
+            LEFT JOIN media m ON m.id = v.media_id
+            WHERE v.id = %s
+            """,
+            (int(video_id),),
+        ).fetchall()
+    return _video_dict(rows[0]) if rows else None
+
+
+def update_video(video_id: int, data: dict) -> Optional[dict]:
+    sets = []
+    params: list = []
+    mapping = {
+        "title": "title",
+        "video_path": "video_path",
+        "video": "video_path",
+        "poster_path": "poster_path",
+        "poster": "poster_path",
+    }
+    for src, col in mapping.items():
+        if src in data:
+            sets.append(f"{col} = %s")
+            params.append(str(data.get(src) or ""))
+    if "media_id" in data:
+        mid = data.get("media_id")
+        sets.append("media_id = %s")
+        params.append(int(mid) if mid else None)
+    if "is_active" in data:
+        sets.append("is_active = %s")
+        params.append(bool(data.get("is_active")))
+    if not sets:
+        return get_video(video_id)
+    sets.append("updated_at = NOW()")
+    params.append(int(video_id))
+    with get_connection() as conn:
+        with conn.transaction():
+            conn.execute(
+                f"UPDATE home_videos SET {', '.join(sets)} WHERE id = %s",
+                tuple(params),
+            )
+    return get_video(video_id)
+
+
+def delete_video(video_id: int) -> bool:
+    with get_connection() as conn:
+        with conn.transaction():
+            cur = conn.execute(
+                "DELETE FROM home_videos WHERE id = %s", (int(video_id),)
+            )
+    return cur.rowcount > 0
+
+
+def reorder_videos(ids: list[int]) -> list[dict]:
+    clean = [int(v) for v in (ids or [])]
+    with get_connection() as conn:
+        with conn.transaction():
+            for order, video_id in enumerate(clean):
+                conn.execute(
+                    "UPDATE home_videos SET sort_order = %s, updated_at = NOW() WHERE id = %s",
+                    (order, video_id),
+                )
+    return list_videos()
+
+
 def get_home() -> dict:
     """Публичный контент главной: активные слайды с карточками."""
     with get_connection() as conn:
         slides = _fetch_slides(conn, only_active=True)
         promos = _fetch_promos(conn, only_active=True)
+        videos = _fetch_videos(conn, only_active=True)
 
     if any(slide.get("kind") == "geo" for slide in slides):
         from backend.services.home_geo_service import get_public_geo
@@ -479,7 +695,7 @@ def get_home() -> dict:
             if slide.get("kind") == "geo":
                 slide["geo"] = geo
 
-    return {"slides": slides, "promos": promos}
+    return {"slides": slides, "promos": promos, "videos": videos}
 
 
 # ---------------------------------------------------------------- админка
