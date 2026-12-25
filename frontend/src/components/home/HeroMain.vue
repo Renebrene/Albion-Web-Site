@@ -1356,6 +1356,7 @@ defineExpose({ next, prev, go })
 .hero-phone {
   padding: 10px 12px;
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: 10px;
   background: linear-gradient(180deg, #fbfbfc 0%, #eceff2 100%);
