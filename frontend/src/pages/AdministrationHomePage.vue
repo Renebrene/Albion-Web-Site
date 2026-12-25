@@ -2142,7 +2142,7 @@ async function savePromo(promo) {
         image_path: promo.image,
         video_path: promo.video || '',
         media_id: promo.media_id || null,
-        font_size: promo.font_size || 'm',
+        font_size: promo.font_size || '14',
         is_active: promo.is_active
       })
     })
