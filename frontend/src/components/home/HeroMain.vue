@@ -158,37 +158,9 @@
           </div>
         </div>
       </section>
-
-      <!-- Направления деятельности (внизу, 4 модуля) -->
-      <section
-        class="hero-directions-row"
-        aria-label="Направления деятельности"
-      >
-        <RouterLink
-          v-for="dir in DIRECTIONS"
-          :key="dir.title"
-          :to="dir.to"
-          class="hero-dir-link"
-        >
-          <q-card flat class="hero-dir-card" v-ripple>
-            <div class="hero-dir-top">
-              <span class="hero-dir-icon">
-                <q-icon :name="dir.icon" size="20px" />
-              </span>
-              <q-icon
-                name="arrow_outward"
-                size="18px"
-                class="hero-dir-arrow"
-                aria-hidden="true"
-              />
-            </div>
-            <div class="hero-dir-title">{{ dir.title }}</div>
-          </q-card>
-        </RouterLink>
-      </section>
     </div>
 
-    <!-- Правая колонка: специальное предложение + модуль -->
+    <!-- Правая колонка: специальное предложение + модули (высота как у слайда) -->
     <aside class="hero-side-modules" aria-label="Специальные модули">
       <section
         class="hero-promo hero-promo--solo"
@@ -257,6 +229,31 @@
         </div>
       </section>
     </aside>
+
+    <!-- Направления деятельности: нижний ряд, растянут вправо под модули -->
+    <section class="hero-directions-row" aria-label="Направления деятельности">
+      <RouterLink
+        v-for="dir in DIRECTIONS"
+        :key="dir.title"
+        :to="dir.to"
+        class="hero-dir-link"
+      >
+        <q-card flat class="hero-dir-card" v-ripple>
+          <div class="hero-dir-top">
+            <span class="hero-dir-icon">
+              <q-icon :name="dir.icon" size="20px" />
+            </span>
+            <q-icon
+              name="arrow_outward"
+              size="18px"
+              class="hero-dir-arrow"
+              aria-hidden="true"
+            />
+          </div>
+          <div class="hero-dir-title">{{ dir.title }}</div>
+        </q-card>
+      </RouterLink>
+    </section>
 
     <!-- 1/4: прокручиваемая лента новостей -->
     <aside class="hero-news" aria-label="Новости">
@@ -636,6 +633,7 @@ defineExpose({ next, prev, go })
 
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--hero-gap);
 
   width: 100%;
@@ -653,9 +651,11 @@ defineExpose({ next, prev, go })
 /* ------------------------------- левая половина ------------------------------- */
 
 .hero-left {
-  display: grid;
-  grid-template-rows: minmax(0, 3fr) minmax(0, 1fr);
-  gap: var(--hero-gap);
+  grid-column: 1;
+  grid-row: 1;
+
+  display: flex;
+  flex-direction: column;
 
   min-width: 0;
   min-height: 0;
@@ -1392,6 +1392,9 @@ defineExpose({ next, prev, go })
 /* ------------------------------- лента новостей ------------------------------- */
 
 .hero-news {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+
   display: flex;
   flex-direction: column;
 
