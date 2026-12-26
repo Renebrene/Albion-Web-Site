@@ -28,37 +28,18 @@
       </div>
 
       <section v-else class="dir-body" role="tabpanel">
-        <!-- ОБЩЕЕ -->
-        <div v-if="activeKey === 'general'" class="dir-card">
+        <!-- НАПРАВЛЕНИЯ ДЕЯТЕЛЬНОСТИ (по умолчанию) -->
+        <div v-if="activeKey === 'activities'" class="dir-card">
           <div class="dir-kicker">{{ about.eyebrow || 'ALBION' }}</div>
           <h2 class="dir-title">
-            {{ about.title || 'Направления деятельности' }}
-          </h2>
-          <p v-if="about.intro" class="dir-text">{{ about.intro }}</p>
-          <div class="dir-actions">
-            <q-btn
-              unelevated
-              no-caps
-              class="dir-btn dir-btn--primary"
-              to="/vozmozhnosti"
-              label="Смотреть карту"
-            />
-            <q-btn
-              outline
-              no-caps
-              class="dir-btn"
-              to="/o-kompanii"
-              label="О компании"
-            />
-          </div>
-        </div>
-
-        <!-- НАПРАВЛЕНИЯ ДЕЯТЕЛЬНОСТИ -->
-        <div v-else-if="activeKey === 'activities'" class="dir-card">
-          <h2 class="dir-card-title">
             {{ about.activities?.title || 'Направления деятельности' }}
           </h2>
-          <div v-if="about.activities?.items?.length" class="dir-activities">
+          <p v-if="about.intro" class="dir-text">{{ about.intro }}</p>
+          <div
+            v-if="about.activities?.items?.length"
+            class="dir-activities"
+            style="margin-top: 20px"
+          >
             <div
               v-for="(item, index) in about.activities.items"
               :key="index"
@@ -71,11 +52,45 @@
           <p v-else class="dir-muted">Информация скоро появится.</p>
         </div>
 
-        <!-- ПРОИЗВОДСТВО -->
-        <div v-else-if="activeKey === 'production'" class="dir-card">
-          <h2 class="dir-card-title">
-            {{ about.production?.title || 'Производство' }}
-          </h2>
+        <!-- РАЗМЕЩЕНИЕ НАРУЖНОЙ РЕКЛАМЫ -->
+        <div v-else-if="activeKey === 'outdoor'" class="dir-card">
+          <h2 class="dir-card-title">Размещение наружной рекламы</h2>
+          <p class="dir-text" style="margin-top: 0"
+            >Размещение рекламы на собственной сети рекламных конструкций в
+            Ростове-на-Дону и городах области.</p
+          >
+          <div class="dir-actions">
+            <q-btn
+              unelevated
+              no-caps
+              class="dir-btn dir-btn--primary"
+              to="/vozmozhnosti"
+              label="Смотреть карту"
+            />
+          </div>
+          <h3 v-if="about.network?.cities?.length" class="dir-subtitle">{{
+            about.network?.title || 'Города присутствия'
+          }}</h3>
+          <div v-if="about.network?.cities?.length" class="dir-chips">
+            <router-link
+              v-for="city in about.network.cities"
+              :key="city"
+              class="dir-chip"
+              :to="{ path: '/vozmozhnosti', query: { city } }"
+            >
+              {{ city }}
+            </router-link>
+          </div>
+          <ul v-if="about.network?.highways?.length" class="dir-highways">
+            <li v-for="highway in about.network.highways" :key="highway">{{
+              highway
+            }}</li>
+          </ul>
+        </div>
+
+        <!-- ИЗГОТОВЛЕНИЕ И МОНТАЖ ВЫВЕСОК -->
+        <div v-else-if="activeKey === 'signs'" class="dir-card">
+          <h2 class="dir-card-title">Изготовление и монтаж вывесок</h2>
           <div v-if="about.production?.items?.length" class="dir-production">
             <div
               v-for="item in about.production.items"
@@ -89,34 +104,10 @@
           <p v-else class="dir-muted">Информация скоро появится.</p>
         </div>
 
-        <!-- РЕКЛАМНАЯ СЕТЬ -->
-        <div v-else-if="activeKey === 'network'" class="dir-card">
-          <h2 class="dir-card-title">
-            {{ about.network?.title || 'Рекламная сеть' }}
-          </h2>
-          <div v-if="about.network?.cities?.length" class="dir-chips">
-            <router-link
-              v-for="city in about.network.cities"
-              :key="city"
-              class="dir-chip"
-              :to="{ path: '/vozmozhnosti', query: { city } }"
-            >
-              {{ city }}
-            </router-link>
-          </div>
-          <ul v-if="about.network?.highways?.length" class="dir-highways">
-            <li v-for="highway in about.network.highways" :key="highway">
-              {{ highway }}
-            </li>
-          </ul>
-          <p
-            v-if="
-              !about.network?.cities?.length && !about.network?.highways?.length
-            "
-            class="dir-muted"
-          >
-            Информация скоро появится.
-          </p>
+        <!-- ЦИФРОВАЯ ПОЛИГРАФИЯ -->
+        <div v-else-if="activeKey === 'print'" class="dir-card">
+          <h2 class="dir-card-title">Цифровая полиграфия</h2>
+          <p class="dir-muted">Раздел находится в разработке.</p>
         </div>
 
         <!-- СВЕТОФОРНЫЕ ОБЪЕКТЫ -->
@@ -180,24 +171,26 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import DOMPurify from 'dompurify'
 import TrafficLight3D from '@/components/common/TrafficLight3D.vue'
 import { usePhotoViewer } from '@/composables/usePhotoViewer'
 import { getAbout } from '../services/api'
 
+const route = useRoute()
 const { openPhoto, setCurrent } = usePhotoViewer()
 
 const tabs = [
-  { key: 'general', title: 'ОБЩЕЕ' },
   { key: 'activities', title: 'НАПРАВЛЕНИЯ ДЕЯТЕЛЬНОСТИ' },
-  { key: 'production', title: 'ПРОИЗВОДСТВО' },
-  { key: 'network', title: 'РЕКЛАМНАЯ СЕТЬ' },
-  { key: 'traffic-light', title: 'СВЕТОФОРНЫЕ ОБЪЕКТЫ' },
+  { key: 'outdoor', title: 'РАЗМЕЩЕНИЕ НАРУЖНОЙ РЕКЛАМЫ' },
+  { key: 'signs', title: 'ИЗГОТОВЛЕНИЕ И МОНТАЖ ВЫВЕСОК' },
+  { key: 'print', title: 'ЦИФРОВАЯ ПОЛИГРАФИЯ' },
+  { key: 'traffic-light', title: 'СВЕТОФОРНЫЕ ОБЪЕКТЫ И ИНСТАЛЛЯЦИИ' },
   { key: 'other', title: 'ДРУГОЕ' }
 ]
 
-const activeKey = ref('general')
+const activeKey = ref('activities')
 const loading = ref(true)
 const about = ref({
   eyebrow: '',
@@ -232,6 +225,20 @@ function openPhotoViewer(photo, index) {
   setCurrent(index)
 }
 
+function applyQueryTab() {
+  const wanted = String(route.query.tab || '')
+    .trim()
+    .toLowerCase()
+  if (!wanted) return
+  const match =
+    tabs.find(tab => tab.key === wanted) ||
+    tabs.find(tab => tab.title.toLowerCase() === wanted) ||
+    tabs.find(tab => tab.title.toLowerCase().includes(wanted))
+  if (match) activeKey.value = match.key
+}
+
+watch(() => route.query.tab, applyQueryTab)
+
 onMounted(async () => {
   loading.value = true
   try {
@@ -255,6 +262,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  applyQueryTab()
 })
 </script>
 
@@ -489,6 +497,13 @@ onMounted(async () => {
   padding-left: 18px;
   color: #4a5660;
   line-height: 1.7;
+}
+
+.dir-subtitle {
+  margin: 24px 0 12px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #17212b;
 }
 
 /* ---- Светофорные объекты (как в «Информации») ---- */

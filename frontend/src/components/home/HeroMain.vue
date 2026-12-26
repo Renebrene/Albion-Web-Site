@@ -418,22 +418,22 @@ const DIRECTIONS = [
   {
     title: 'Размещение наружной рекламы',
     icon: 'campaign',
-    to: '/vozmozhnosti'
+    to: '/napravleniya?tab=outdoor'
   },
   {
     title: 'Изготовление и монтаж вывесок',
     icon: 'construction',
-    to: '/napravleniya'
+    to: '/napravleniya?tab=signs'
   },
   {
     title: 'Светофорные объекты и инсталляции',
     icon: 'traffic',
-    to: '/informaciya?tab=37'
+    to: '/napravleniya?tab=traffic-light'
   },
   {
     title: 'Цифровая<br>полиграфия',
     icon: 'print',
-    to: '/napravleniya'
+    to: '/napravleniya?tab=print'
   }
 ]
 
