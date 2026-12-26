@@ -435,7 +435,7 @@ onBeforeUnmount(() => {
   left: 0;
   z-index: 1;
   overflow: hidden;
-  background: #e8ecec;
+  background: #d3dbe0;
 }
 .home-state {
   position: absolute;

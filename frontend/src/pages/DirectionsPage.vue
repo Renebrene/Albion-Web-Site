@@ -269,7 +269,7 @@ onMounted(async () => {
 <style scoped>
 .dir-page {
   min-height: auto !important;
-  background: #e8ecec;
+  background: #d3dbe0;
   color: #17212b;
 }
 
