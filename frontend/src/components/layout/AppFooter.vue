@@ -232,246 +232,246 @@
       </div>
     </div>
   </footer>
-
-  <script setup>
-    import { nextTick, onMounted, ref, watch } from 'vue'
-    import { safeCmsUrl } from '../../utils/safeCmsUrl'
-    import { requestHomeSlide } from '../../utils/homeSlideNavigation'
-    import { useAccessibility } from '../../composables/useAccessibility'
-
-    const { a11y, setA11y, toggleA11y, resetA11y } = useAccessibility()
-    const a11yOpen = ref(false)
-
-    watch(a11yOpen, async () => {
-      await nextTick()
-      window.dispatchEvent(new Event('resize'))
-    })
-
-    /* Текущий год — вместо жёстко прошитого значения. */
-    const currentYear = new Date().getFullYear()
-
-    const DEFAULT_FOOTER = [
-      { key: 'privacy', label: 'Политика конфиденциальности', url: '#' },
-      { key: 'sitemap', label: 'Карта сайта', url: '/sitemap.xml' },
-      { key: 'legal', label: 'Юридическая информация', url: '#' }
-    ]
-
-    const footerItems = ref(DEFAULT_FOOTER)
-
-    onMounted(async () => {
-      try {
-        const response = await fetch('/api/site-menu')
-        const data = await response.json()
-
-        if (data?.footer?.length) {
-          footerItems.value = data.footer
-        }
-      } catch (exc) {
-        /* остаёмся на значениях по умолчанию */
-      }
-    })
-  </script>
-
-  <style scoped>
-    .site-footer {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 40;
-      padding: 10px 24px;
-      background: #17212b;
-      color: rgba(255, 255, 255, 0.7);
-    }
-
-    .footer-main {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px 18px;
-      min-width: 0;
-    }
-
-    .footer-address {
-      color: rgba(255, 255, 255, 0.72);
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.3;
-      white-space: nowrap;
-    }
-
-    .footer-links {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px 18px;
-      min-width: 0;
-    }
-
-    .footer-link {
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 12px;
-      text-decoration: none;
-      transition: color 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .footer-link:hover {
-      color: #fff;
-    }
-
-    .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-left: auto;
-      min-width: 0;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .footer-brand {
-      white-space: nowrap;
-      font-size: 12px;
-    }
-
-    .footer-a11y {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .a11y-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 32px;
-      padding: 0;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 8px;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.9);
-      cursor: pointer;
-    }
-    .a11y-toggle:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-    }
-    .a11y-panel {
-      position: absolute;
-      right: 0;
-      bottom: calc(100% + 10px);
-      z-index: 60;
-      width: min(420px, calc(100vw - 32px));
-      padding: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      background: #1d2933;
-      color: #fff;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .a11y-panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 14px;
-      font-weight: 800;
-    }
-    .a11y-close {
-      width: 28px;
-      height: 28px;
-      border: 0;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      font-size: 20px;
-      line-height: 1;
-      cursor: pointer;
-    }
-    .a11y-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .a11y-group--stack {
-      align-items: flex-start;
-    }
-    .a11y-label {
-      width: 100%;
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .a11y-btn {
-      min-height: 32px;
-      padding: 0 10px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 6px;
-      background: transparent;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .a11y-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-    .a11y-btn.is-active {
-      background: var(--albion-accent);
-      border-color: var(--albion-accent);
-      color: #fff;
-    }
-    .a11y-btn--lg {
-      font-size: 15px;
-    }
-    .a11y-btn--xl {
-      font-size: 18px;
-    }
-    .a11y-btn--reset {
-      align-self: flex-start;
-    }
-
-    .footer-socials {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .footer-social {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      color: #fff;
-      text-decoration: none;
-      transition:
-        transform 0.15s ease,
-        opacity 0.15s ease;
-    }
-    .footer-social:hover {
-      transform: translateY(-1px);
-      opacity: 0.9;
-    }
-    .footer-social--vk {
-      color: #4c9dff;
-    }
-    .footer-social--ok {
-      color: #ff9f3a;
-    }
-    .footer-social--max {
-      color: #a89bff;
-    }
-
-    @media (max-width: 1100px) {
-      .footer-main {
-        flex-wrap: wrap;
-      }
-    }
-  </style>
 </template>
+
+<script setup>
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { safeCmsUrl } from '../../utils/safeCmsUrl'
+import { requestHomeSlide } from '../../utils/homeSlideNavigation'
+import { useAccessibility } from '../../composables/useAccessibility'
+
+const { a11y, setA11y, toggleA11y, resetA11y } = useAccessibility()
+const a11yOpen = ref(false)
+
+watch(a11yOpen, async () => {
+  await nextTick()
+  window.dispatchEvent(new Event('resize'))
+})
+
+/* Текущий год — вместо жёстко прошитого значения. */
+const currentYear = new Date().getFullYear()
+
+const DEFAULT_FOOTER = [
+  { key: 'privacy', label: 'Политика конфиденциальности', url: '#' },
+  { key: 'sitemap', label: 'Карта сайта', url: '/sitemap.xml' },
+  { key: 'legal', label: 'Юридическая информация', url: '#' }
+]
+
+const footerItems = ref(DEFAULT_FOOTER)
+
+onMounted(async () => {
+  try {
+    const response = await fetch('/api/site-menu')
+    const data = await response.json()
+
+    if (data?.footer?.length) {
+      footerItems.value = data.footer
+    }
+  } catch (exc) {
+    /* остаёмся на значениях по умолчанию */
+  }
+})
+</script>
+
+<style scoped>
+.site-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 10px 24px;
+  background: #17212b;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  min-width: 0;
+}
+
+.footer-address {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-width: 0;
+}
+
+.footer-link {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+  white-space: nowrap;
+}
+
+.footer-link:hover {
+  color: #fff;
+}
+
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.footer-brand {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.footer-a11y {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.a11y-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+}
+.a11y-toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.a11y-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 60;
+  width: min(420px, calc(100vw - 32px));
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: #1d2933;
+  color: #fff;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.a11y-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.a11y-close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.a11y-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.a11y-group--stack {
+  align-items: flex-start;
+}
+.a11y-label {
+  width: 100%;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  font-weight: 700;
+}
+.a11y-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.a11y-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.a11y-btn.is-active {
+  background: var(--albion-accent);
+  border-color: var(--albion-accent);
+  color: #fff;
+}
+.a11y-btn--lg {
+  font-size: 15px;
+}
+.a11y-btn--xl {
+  font-size: 18px;
+}
+.a11y-btn--reset {
+  align-self: flex-start;
+}
+
+.footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: #fff;
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+.footer-social:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+.footer-social--vk {
+  color: #4c9dff;
+}
+.footer-social--ok {
+  color: #ff9f3a;
+}
+.footer-social--max {
+  color: #a89bff;
+}
+
+@media (max-width: 1100px) {
+  .footer-main {
+    flex-wrap: wrap;
+  }
+}
+</style>
