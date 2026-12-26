@@ -28,16 +28,16 @@
               <h2 class="hero-title">{{ item.title || 'АЛЬБИОН' }}</h2>
 
               <div class="hero-stage-body">
-                <p v-if="item.slogan" class="hero-slogan">
-                  {{ item.slogan }}
-                </p>
+                <p
+                  v-if="item.text"
+                  class="hero-text"
+                  v-html="safeHtml(item.text)"
+                ></p>
 
                 <div class="hero-stage-bottom">
-                  <p
-                    v-if="item.text"
-                    class="hero-text"
-                    v-html="safeHtml(item.text)"
-                  ></p>
+                  <p v-if="item.slogan" class="hero-slogan">
+                    {{ item.slogan }}
+                  </p>
 
                   <!-- Факты для слайда «Комплексные рекламные решения»:
                      год основания и количество поверхностей из базы. -->
