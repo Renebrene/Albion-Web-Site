@@ -11,6 +11,9 @@
     "text": "объединённый текст раздела (простой текст, без переключения годов)",
     "photos": [{"url": "...", "label": "..."}, ...]
   }
+
+Закладка `street` — отдельная вкладка с 3D-улицей (код берётся из
+скрытого слайда главной `road-banner`).
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ from backend.services.data_service import get_connection
 from backend.services.html_sanitizer import sanitize_html
 
 
-TAB_KINDS = ("text", "geo", "traffic-light")
+TAB_KINDS = ("text", "geo", "traffic-light", "street")
 
 
 def _tab_dict(row) -> dict:
@@ -95,7 +98,7 @@ def get_public_info() -> dict:
 
 
 def get_traffic_light_code() -> str | None:
-    """HTML-код 3D-улицы для закладки «Светофорные объекты».
+    """HTML-код 3D-улицы для закладки «3D УЛИЦА».
 
     Слайд главной `road-banner` перенесён в «Информацию», но код сцены
     продолжает храниться и редактироваться в том же слайде (скрытом на

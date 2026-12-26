@@ -1,5 +1,5 @@
 <template>
-  <div class="geo-layout">
+  <div class="geo-layout" :class="{ 'geo-layout--embedded': embedded }">
     <aside class="geo-sidebar" aria-label="Города и районы">
       <div class="geo-sidebar-title">Города и районы</div>
       <div class="geo-list-window">
@@ -13,10 +13,11 @@
         >
           <div class="geo-list-set">
             <button
-              v-for="location in locations"
+              v-for="(location, index) in locations"
               :key="location.id"
               type="button"
               class="geo-list-link"
+              :class="{ 'is-active': index === attractionIndex }"
               @click="selectLocation(location)"
             >
               {{ location.label }}
@@ -300,6 +301,13 @@ const props = defineProps({
   active: {
     type: Boolean,
     default: true
+  },
+
+  /* Встроенный режим для закладки «Информация → Города и районы»:
+     список прокручивается вручную и подсвечивает выбранный город. */
+  embedded: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -1101,6 +1109,41 @@ defineExpose({ move, reset })
   margin: 0 4px;
   color: rgba(255, 255, 255, 0.75);
 }
+/* Встроенный режим: закладка «Информация → Города и районы».
+   Слайд занимает всю панель, список локаций прокручивается вручную,
+   выбранный город подсвечен. */
+.geo-layout--embedded {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.geo-layout--embedded .geo-sidebar {
+  padding-right: 18px;
+  border-right-color: rgba(255, 255, 255, 0.12);
+}
+.geo-layout--embedded .geo-list-window {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  mask-image: none;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+.geo-layout--embedded .geo-list-track {
+  animation: none;
+}
+.geo-layout--embedded .geo-list-set--clone {
+  display: none;
+}
+.geo-layout--embedded .geo-list-link:hover,
+.geo-layout--embedded .geo-list-link.is-active {
+  color: #fff;
+  transform: translateX(5px);
+}
+.geo-layout--embedded .geo-list-link.is-active {
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .geo-list-track {
     animation: none;
@@ -1119,6 +1162,24 @@ defineExpose({ move, reset })
     width: 94vw;
     min-height: 0;
     gap: 14px;
+  }
+  .geo-layout--embedded {
+    width: 100%;
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+  .geo-layout--embedded .geo-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 0 0 10px;
+    flex: 0 0 auto;
+    max-height: 180px;
+  }
+  .geo-layout--embedded .geo-list-window {
+    max-height: 130px;
+  }
+  .geo-layout--embedded .geo-stage {
+    height: 280px;
   }
   .geo-sidebar {
     border-right: 0;

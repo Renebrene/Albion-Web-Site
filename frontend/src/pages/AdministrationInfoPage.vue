@@ -131,6 +131,11 @@
           «Города, районы и достопримечательности».
         </div>
 
+        <div v-else-if="tab.kind === 'street'" class="geo-note">
+          Показывает 3D-улицу. Код сцены редактируется в разделе «Главная
+          страница» → слайд «Светофорные объекты».
+        </div>
+
         <div
           v-else-if="tab.kind === 'traffic-light'"
           class="traffic-light-editor"
@@ -291,7 +296,8 @@ const router = useRouter()
 const KIND_OPTIONS = [
   { label: 'Текст', value: 'text' },
   { label: 'Города и районы (из базы)', value: 'geo' },
-  { label: 'Светофорные объекты', value: 'traffic-light' }
+  { label: 'Светофорные объекты', value: 'traffic-light' },
+  { label: '3D-улица', value: 'street' }
 ]
 
 const tabs = ref([])

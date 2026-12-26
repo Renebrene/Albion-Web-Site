@@ -51,7 +51,7 @@ def public_info(request: Request):
 
 @public_router.get("/info/traffic-light/code", include_in_schema=False)
 def public_traffic_light_code():
-    """HTML-код 3D-улицы под текстом закладки «Светофорные объекты»."""
+    """HTML-код 3D-улицы для закладки «3D УЛИЦА»."""
     code = svc.get_traffic_light_code()
 
     if code is None:
