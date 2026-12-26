@@ -509,4 +509,13 @@ onBeforeUnmount(() => {
   background-image: none !important;
   padding-left: 0 !important;
 }
+
+/* Слегка приглушаем насыщенность подложки, чтобы точки/маркеры читались лучше. */
+.map .leaflet-tile-pane {
+  filter: saturate(0.72) contrast(0.96) brightness(1.02);
+}
+
+.map [class*='ymaps'][class*='-ground-pane'] {
+  filter: saturate(0.72) contrast(0.96) brightness(1.02);
+}
 </style>

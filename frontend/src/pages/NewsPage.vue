@@ -350,9 +350,8 @@ watch([filteredNews, loading], async () => {
 
 .news-grid {
   display: grid;
-  /* Пять карточек в ряд на широких экранах; на меньших ширинах число
-     колонок уменьшается (см. медиазапросы ниже). */
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Четыре карточки в ряд; на меньших ширинах число колонок уменьшается. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 
   /*
    * Строка-единица для плиточной укладки. Значения должны совпадать
@@ -397,12 +396,6 @@ watch([filteredNews, loading], async () => {
  * становились слишком узкими. Размер самих карточек при этом не
  * масштабируется — меняется только количество колонок.
  */
-@media (max-width: 1400px) {
-  .news-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1100px) {
   .news-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
