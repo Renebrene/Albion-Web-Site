@@ -20,9 +20,54 @@
           <span class="nav-label">{{ formatNavLabel(item.label) }}</span>
         </RouterLink>
       </template>
+
+      <!-- ПОРТФЕЛЬ — после закладки «Контакты» -->
+      <q-btn
+        flat
+        dense
+        class="header-portfolio"
+        :class="{ 'is-active': count > 0 }"
+        aria-label="Портфель"
+        :aria-expanded="portfolioOpen"
+      >
+        <span class="nav-portfolio-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="2" y="7" width="20" height="14" rx="2" />
+            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+        </span>
+
+        <span v-if="count" class="nav-portfolio-badge">{{ count }}</span>
+
+        <q-tooltip anchor="bottom middle" self="top middle" :offset="[0, 8]">
+          Портфель
+        </q-tooltip>
+
+        <q-menu
+          v-model="portfolioOpen"
+          class="portfolio-menu"
+          anchor="bottom end"
+          self="top end"
+          :offset="[0, 12]"
+        >
+          <PortfolioPanel
+            variant="dropdown"
+            @navigate="portfolioOpen = false"
+          />
+        </q-menu>
+      </q-btn>
     </nav>
 
-    <!-- ПРАВАЯ ЧАСТЬ: телефон, соцсети, чат, портфель; адрес — под ними -->
+    <!-- ПРАВАЯ ЧАСТЬ: телефон, почта; адрес — под ними -->
     <div class="header-side">
       <div class="header-side-top">
         <!-- ТЕЛЕФОН -->
@@ -53,51 +98,6 @@
           <a href="mailto:reclama@albion.su">reclama@albion.su</a>
           <a href="mailto:albion3@albion.su">albion3@albion.su</a>
         </div>
-
-        <!-- ПОРТФЕЛЬ — пиктограмма после контактов -->
-        <q-btn
-          flat
-          dense
-          class="header-portfolio"
-          :class="{ 'is-active': count > 0 }"
-          aria-label="Портфель"
-          :aria-expanded="portfolioOpen"
-        >
-          <span class="nav-portfolio-icon" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <rect x="2" y="7" width="20" height="14" rx="2" />
-              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            </svg>
-          </span>
-
-          <span v-if="count" class="nav-portfolio-badge">{{ count }}</span>
-
-          <q-tooltip anchor="bottom middle" self="top middle" :offset="[0, 8]">
-            Портфель
-          </q-tooltip>
-
-          <q-menu
-            v-model="portfolioOpen"
-            class="portfolio-menu"
-            anchor="bottom end"
-            self="top end"
-            :offset="[0, 12]"
-          >
-            <PortfolioPanel
-              variant="dropdown"
-              @navigate="portfolioOpen = false"
-            />
-          </q-menu>
-        </q-btn>
 
         <!--
       АВТОРИЗАЦИЯ. Пока личный кабинет скрыт (ACCOUNT_UI_ENABLED = false),
@@ -706,15 +706,18 @@ onMounted(async () => {
 .header-emails {
   flex: 0 0 auto;
   min-width: 0;
+  text-align: right;
 }
 
 .header-emails a {
+  display: block;
   color: #5b6873;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.25;
   text-decoration: none;
   white-space: nowrap;
+  text-align: right;
 }
 
 .header-emails a:hover {
@@ -1039,13 +1042,13 @@ onMounted(async () => {
 
   border-radius: 50%;
 
-  background: rgba(236, 72, 153, 0.42);
+  background: rgba(226, 35, 26, 0.42);
   color: #fff;
 
   opacity: 1;
 
   backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(236, 72, 153, 0.28);
+  box-shadow: 0 8px 24px rgba(226, 35, 26, 0.24);
 
   transition:
     opacity 0.15s ease,
@@ -1054,7 +1057,7 @@ onMounted(async () => {
 }
 
 .chat-fab:hover {
-  background: rgba(236, 72, 153, 0.72);
+  background: rgba(226, 35, 26, 0.72);
   transform: translateY(-2px);
 }
 
