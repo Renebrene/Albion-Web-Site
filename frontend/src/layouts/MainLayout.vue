@@ -26,6 +26,7 @@ import CookieConsent from '../components/layout/CookieConsent.vue'
 import PhotoViewer from '../components/common/PhotoViewer.vue'
 import { applySiteSettings } from '../boot/settings'
 import { initAccessibility } from '../composables/useAccessibility'
+import { installClientErrorMonitor } from '../utils/clientErrorMonitor'
 
 const route = useRoute()
 
@@ -50,6 +51,7 @@ function syncChromeHeights() {
 
 onMounted(() => {
   initAccessibility()
+  installClientErrorMonitor()
   applySiteSettings()
 
   nextTick(syncChromeHeights)

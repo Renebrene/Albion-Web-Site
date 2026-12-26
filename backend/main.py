@@ -1,4 +1,5 @@
 import os
+import logging
 import time
 from contextlib import asynccontextmanager
 from datetime import date
@@ -906,6 +907,23 @@ def admin_logout(
 #
 # Все API-роуты и /storage объявлены выше, поэтому имеют приоритет: этот
 # catch-all срабатывает только для путей, не совпавших с ними.
+
+@app.post("/api/client-log", include_in_schema=False)
+def client_log(payload: dict, request: Request):
+    """Минимальный приём ошибок фронтенда в серверный лог."""
+    msg = str(payload.get("message") or payload.get("reason") or "")[:1000]
+    source = str(payload.get("source") or "")[:300]
+    stack = str(payload.get("stack") or "")[:4000]
+    page = str(payload.get("url") or "")[:500]
+    ua = str(request.headers.get("user-agent") or "")[:300]
+    line = payload.get("line")
+    col = payload.get("col")
+    logger.warning(
+        "client_error msg=%s source=%s line=%s col=%s url=%s ua=%s stack=%s",
+        msg, source, line, col, page, ua, stack,
+    )
+    return {"ok": True}
+
 def _safe_spa_candidate(spa_dir, full_path: str):
     """Resolve an SPA asset only if it stays inside the built SPA root."""
     root = spa_dir.resolve()
