@@ -4,12 +4,13 @@
       <h1 class="sr-only"> Новости </h1>
       <!-- Фильтры зафиксированы, лента новостей прокручивается под ними. -->
       <div class="news-sticky">
-        <nav class="news-categories">
+        <nav class="news-tabs" aria-label="Категории новостей">
           <button
             v-for="category in categories"
             :key="category"
             type="button"
-            :class="{ active: selectedCategory === category }"
+            class="news-tab"
+            :class="{ 'is-active': selectedCategory === category }"
             @click="selectedCategory = category"
           >
             {{ category }}
@@ -295,39 +296,56 @@ watch([filteredNews, loading], async () => {
   line-height: 1.4;
 }
 
-.news-categories {
+/* Визуал как у закладок страницы «Информация». */
+.news-tabs {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px 26px;
   /* Без нижнего отступа: граница фильтров — низ зафиксированного блока,
      под ним лента уходит при прокрутке. Отступ до карточек даёт
      .news-body. */
-  padding-bottom: 13px;
+  padding-bottom: 0;
   border-bottom: 1px solid #dfe4e7;
 }
 
-.news-categories button {
-  height: 31px;
-  padding: 0 14px;
+.news-tab {
+  position: relative;
+  padding: 0 2px 12px;
   border: 0;
-  border-radius: 7px;
   background: transparent;
   color: #5b6873;
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 750;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.35px;
+  cursor: pointer;
+  transition: color 0.18s ease;
 }
 
-.news-categories button:hover {
-  background: #e8ecee;
+.news-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--albion-accent);
+  transform: scaleX(0);
+  transition: transform 0.18s ease;
+}
+
+.news-tab:hover {
   color: #17212b;
 }
 
-.news-categories button.active {
-  background: #17212b;
-  color: #fff;
+.news-tab.is-active {
+  color: #17212b;
+}
+
+.news-tab.is-active::after {
+  transform: scaleX(1);
 }
 
 .news-grid {
@@ -398,11 +416,13 @@ watch([filteredNews, loading], async () => {
 }
 
 @media (max-width: 650px) {
-  .news-categories {
+  .news-tabs {
     overflow-x: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
   }
 
-  .news-categories button {
+  .news-tab {
     flex: 0 0 auto;
   }
 }
