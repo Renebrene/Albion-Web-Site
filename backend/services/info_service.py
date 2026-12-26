@@ -94,6 +94,28 @@ def get_public_info() -> dict:
     return result
 
 
+def get_traffic_light_code() -> str | None:
+    """HTML-код 3D-улицы для закладки «Светофорные объекты».
+
+    Слайд главной `road-banner` перенесён в «Информацию», но код сцены
+    продолжает храниться и редактироваться в том же слайде (скрытом на
+    главной), поэтому берём его оттуда.
+    """
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT code FROM home_slides
+            WHERE kind = 'road-banner'
+              AND code IS NOT NULL
+              AND code <> ''
+            ORDER BY is_active DESC, sort_order, id
+            LIMIT 1
+            """
+        ).fetchone()
+
+    return str(row[0]) if row and row[0] else None
+
+
 def get_admin_info() -> dict:
     """Все закладки для редактора админки (включая скрытые)."""
     with get_connection() as conn:

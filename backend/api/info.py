@@ -8,12 +8,13 @@
     app.include_router(public_info_router)
 """
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from backend.services import info_service as svc
 from backend.services.auth_api import require_admin
 from backend.services.data_service import etag_response, get_connection
+from backend.services.home_service import BANNER_CODE_CSP
 
 
 router = APIRouter(
@@ -46,6 +47,25 @@ def public_info(request: Request):
     получит свежий ответ, а не закэшированный.
     """
     return etag_response(request, svc.get_public_info())
+
+
+@public_router.get("/info/traffic-light/code", include_in_schema=False)
+def public_traffic_light_code():
+    """HTML-код 3D-улицы под текстом закладки «Светофорные объекты»."""
+    code = svc.get_traffic_light_code()
+
+    if code is None:
+        raise HTTPException(status_code=404, detail="Код баннера не найден")
+
+    return HTMLResponse(
+        content=code,
+        headers={
+            "Content-Security-Policy": BANNER_CODE_CSP,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
 
 
 # ---------------------------------------------------------------- admin

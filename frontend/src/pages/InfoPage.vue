@@ -26,7 +26,7 @@
       </div>
 
       <section v-else class="info-body" role="tabpanel">
-        <!-- Traffic-light: контент + фотогалерея -->
+        <!-- Traffic-light: светофор + текст + фото, под ними 3D-улица -->
         <div
           v-if="activeTab.kind === 'traffic-light'"
           class="traffic-light-layout"
@@ -49,35 +49,47 @@
 
               <div v-else class="tl-image-placeholder">
                 <TrafficLight3D
-                  :height="280"
+                  :height="180"
                   :auto-cycle="true"
                   :cycle-speed="1"
                 />
               </div>
             </div>
 
-            <!-- Колонка 2: объединённый текст -->
+            <!-- Колонка 2: объединённый текст (половина прежней ширины) -->
             <article class="tl-content" role="tabpanel">
               <div v-if="tlText" class="tl-text">{{ tlText }}</div>
               <div v-else class="tl-empty">Информация скоро появится.</div>
             </article>
+
+            <!-- Колонка 3: фотографии справа на освободившемся месте -->
+            <div class="tl-photo-gallery">
+              <button
+                v-for="(photo, index) in tlData.photos"
+                :key="index"
+                type="button"
+                class="tl-photo-thumb"
+                :aria-label="photo.label || 'Открыть фото'"
+                @click="openPhotoViewer(photo, index)"
+              >
+                <img :src="photo.url" :alt="photo.label || 'Фото светофора'" />
+              </button>
+              <div v-if="!tlData.photos.length" class="tl-photo-empty">
+                Фотографии не добавлены.
+              </div>
+            </div>
           </div>
 
-          <!-- Нижняя часть: фотогалерея -->
-          <div class="tl-photo-gallery">
-            <button
-              v-for="(photo, index) in tlData.photos"
-              :key="index"
-              type="button"
-              class="tl-photo-thumb"
-              :aria-label="photo.label || 'Открыть фото'"
-              @click="openPhotoViewer(photo, index)"
-            >
-              <img :src="photo.url" :alt="photo.label || 'Фото светофора'" />
-            </button>
-            <div v-if="!tlData.photos.length" class="tl-photo-empty">
-              Фотографии не добавлены.
-            </div>
+          <!-- Нижняя часть: 3D-улица из перенесённого слайда -->
+          <div class="tl-road-stage">
+            <iframe
+              src="/api/info/traffic-light/code"
+              class="tl-road-frame"
+              sandbox="allow-scripts"
+              referrerpolicy="no-referrer"
+              loading="lazy"
+              title="Светофорные объекты — анимированная городская дорога"
+            ></iframe>
           </div>
         </div>
 
@@ -713,34 +725,36 @@ onMounted(load)
 .traffic-light-layout {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   height: clamp(
-    420px,
+    460px,
     calc(
       100dvh - var(--albion-header-h, 78px) - var(--albion-footer-h, 46px) -
-        220px
+        165px
     ),
-    760px
+    820px
   );
   min-height: 0;
 }
 
 /*
- * Две колонки: светофор → содержимое.
- * Светофор — слева, объединённый текст — справа.
+ * Три колонки: компактный светофор → текст (половина прежней ширины) →
+ * фотографии справа. Под ними — 3D-улица во всю ширину.
  */
 .tl-layout {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
   flex: 1 1 auto;
   min-height: 0;
 }
 
 /* Светофор: кастомный HTML, картинка или 3D-заглушка. */
 .tl-light {
-  height: 100%;
-  min-height: 280px;
+  align-self: start;
+  width: 100%;
+  height: min(100%, 240px);
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -807,29 +821,26 @@ onMounted(load)
 }
 
 /*
- * Ряд фотографий внизу: лента от края до края окна, фото распределяются
- * пропорционально (flex: 1 1 0) и сохраняют пропорции кадра.
+ * Фотографии справа: сетка 4×3 на всю высоту колонки (10 фото видны
+ * сразу). На узких экранах — горизонтальная лента.
  */
 .tl-photo-gallery {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 10px;
-  flex-wrap: nowrap;
-  padding: 6px 20px 10px;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px;
   overflow: hidden;
-
-  /* Полноэкранный разрыв контейнера .info-shell (max-width: 1720px). */
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
 }
 
 .tl-photo-thumb {
-  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
   min-width: 0;
-  aspect-ratio: 3 / 2;
-  height: auto;
+  min-height: 0;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
   border: 2px solid transparent;
@@ -854,11 +865,29 @@ onMounted(load)
 }
 
 .tl-photo-empty {
+  grid-column: 1 / -1;
   color: #89949b;
   font-size: 13px;
   padding: 20px;
   text-align: center;
   width: 100%;
+}
+
+/* 3D-улица внизу закладки. */
+.tl-road-stage {
+  position: relative;
+  flex: 0 0 auto;
+  height: clamp(140px, 21vh, 190px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #9fd4ec;
+}
+
+.tl-road-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 /* ---- Адаптив ---- */
@@ -934,6 +963,7 @@ onMounted(load)
   }
 
   .tl-photo-gallery {
+    display: flex;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
@@ -944,7 +974,10 @@ onMounted(load)
     flex: 0 0 auto;
     width: 120px;
     height: 80px;
-    aspect-ratio: auto;
+  }
+
+  .tl-road-stage {
+    height: 160px;
   }
 }
 </style>
