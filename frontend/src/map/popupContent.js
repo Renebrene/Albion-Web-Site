@@ -131,6 +131,19 @@ function promoPrice(item) {
   return String(item?.promoPrice ?? item?.promo_price ?? '').trim()
 }
 
+function formatPrice(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return ''
+  const compact = raw.replace(/\s+/g, '')
+  if (!/^-?\d+(?:[.,]\d+)?$/.test(compact)) return raw
+  const normalized = compact.replace(',', '.')
+  const sign = normalized.startsWith('-') ? '-' : ''
+  const unsigned = sign ? normalized.slice(1) : normalized
+  const [intPart, fracPart] = unsigned.split('.')
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')
+  return sign + grouped + (fracPart ? ',' + fracPart : '')
+}
+
 function priceBlock(item) {
   const price = item?.price
   const promo = promoPrice(item)
@@ -150,7 +163,7 @@ function priceBlock(item) {
         hasPrice
           ? `
             <span class="popup-price-value ${hasPromo ? 'is-old' : ''}">
-              ${escapeHtml(price)}
+              ${escapeHtml(formatPrice(price))}
             </span>
             <span class="popup-price-currency">₽</span>
             <span class="popup-price-period">/ мес.</span>
@@ -163,7 +176,7 @@ function priceBlock(item) {
           ? `
             <div class="promo-price">
               <span class="promo-price-value">
-                ${escapeHtml(promo)}
+                ${escapeHtml(formatPrice(promo))}
               </span>
               <span class="promo-price-currency">₽</span>
               <span class="promo-price-note">акционная цена</span>
