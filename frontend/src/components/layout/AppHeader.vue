@@ -282,6 +282,18 @@
         </nav>
       </div>
     </Transition>
+    <div
+      v-if="portfolioToast"
+      class="portfolio-toast"
+      role="status"
+      aria-live="polite"
+      :style="{
+        top: portfolioToastAnchor.top + 'px',
+        left: portfolioToastAnchor.left + 'px'
+      }"
+    >
+      {{ portfolioToast }}
+    </div>
   </header>
 
   <!--
@@ -1751,5 +1763,20 @@ onMounted(async () => {
      сама панель портфеля, иначе её нижний блок с кнопками обрезался
      меню, хотя список внутри панели прокручивался. */
   max-height: none;
+}
+
+.portfolio-toast {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 1400;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(23, 33, 43, 0.94);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  white-space: nowrap;
 }
 </style>

@@ -63,12 +63,19 @@ function monthCell(item, month) {
       ? ` data-pf-month="${escapeHtml(String(surfaceId))}|${escapeHtml(month.full)}"`
       : ''
 
+  const status = getMonthStatusLabel(item, month.full)
+  const hint = locked
+    ? status
+    : selected
+      ? `${status} · нажмите, чтобы убрать из портфеля`
+      : `${status} · нажмите, чтобы добавить в портфель`
+
   return `
     <button
       type="button"
       class="popup-month ${monthState(item, month.full)}${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}"${lockedAttrs(locked)}
       aria-pressed="${selected ? 'true' : 'false'}"
-      title="${escapeHtml(getMonthStatusLabel(item, month.full))}"${pfAttrs}
+      title="${escapeHtml(hint)}"${pfAttrs}
     >
       ${escapeHtml(month.short)}
     </button>
@@ -80,6 +87,7 @@ function monthBlock(item) {
     <div class="popup-months">
       ${MONTHS.map(month => monthCell(item, month)).join('')}
     </div>
+    <div class="popup-months-hint">добавьте в портфель</div>
   `
 }
 
@@ -106,6 +114,11 @@ function videoMonthBlock(item) {
          * выглядела активной. Уже выбранный месяц снять можно всегда.
          */
         const locked = !selected && !isFree(item, month.full)
+        const hint = locked
+          ? title
+          : selected
+            ? `${title} · нажмите, чтобы убрать из портфеля`
+            : `${title} · нажмите, чтобы добавить в портфель`
 
         const pfAttrs =
           surfaceId !== null && !locked
@@ -117,13 +130,14 @@ function videoMonthBlock(item) {
             type="button"
             class="popup-month ${state} popup-month--video${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}"${lockedAttrs(locked)}
             aria-pressed="${selected ? 'true' : 'false'}"
-            title="${escapeHtml(title)}"${pfAttrs}
+            title="${escapeHtml(hint)}"${pfAttrs}
           >
             ${escapeHtml(month.short)}
           </button>
         `
       }).join('')}
     </div>
+    <div class="popup-months-hint">добавьте в портфель</div>
   `
 }
 

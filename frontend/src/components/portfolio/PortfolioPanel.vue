@@ -632,6 +632,7 @@ const requisitesHint = computed(() => {
 
 /* Общее окно просмотра фото (singleton-композабл). */
 const { openPhoto } = usePhotoViewer()
+const { showPortfolioToast } = usePortfolioToast()
 
 /* Формат цены месяца к числу (для подписи в чипе). */
 function toNumber(value) {
@@ -832,7 +833,15 @@ function onMonthClick(item, month) {
     return
   }
 
-  toggleItemMonth(item.surfaceId, month.full)
+  const action = toggleItemMonth(item.surfaceId, month.full)
+  if (action === 'added') {
+    notify('Добавлено в портфель')
+    showPortfolioToast('Добавлено в портфель')
+  }
+  if (action === 'removed') {
+    notify('Убрано из портфеля')
+    showPortfolioToast('Убрано из портфеля')
+  }
 }
 
 // ---------------------------------------------------------------- тосты

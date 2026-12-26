@@ -578,6 +578,9 @@
                                 {{ month.short }}
                               </button>
                             </div>
+                            <div class="card-months-hint"
+                              >добавьте в портфель</div
+                            >
                           </div>
                         </template>
                       </div>
@@ -621,6 +624,7 @@
                           {{ month.short }}
                         </button>
                       </div>
+                      <div class="card-months-hint">добавьте в портфель</div>
 
                       <div class="card-features">
                         <span
@@ -918,6 +922,7 @@ import { useConstructionsFilter } from '../composables/useConstructionsFilter'
 
 import { useChatWorkspace } from '../composables/useChatWorkspace'
 import { usePortfolio } from '../composables/usePortfolio'
+import { usePortfolioToast } from '../composables/usePortfolioToast'
 import {
   photoLabel,
   sanitizeFileName,
@@ -1283,7 +1288,13 @@ function onCardMonthClick(block, surface, month) {
     return
   }
 
-  toggleMonth(surface, month.full, surface.month_prices?.[month.full])
+  const action = toggleMonth(
+    surface,
+    month.full,
+    surface.month_prices?.[month.full]
+  )
+  if (action === 'added') showPortfolioToast('Добавлено в портфель')
+  if (action === 'removed') showPortfolioToast('Убрано из портфеля')
 }
 
 const route = useRoute()
@@ -1292,6 +1303,7 @@ const constructions = ref([])
 const loading = ref(true)
 const loadError = ref('')
 const { resultIds: chatResultIds } = useChatWorkspace()
+const { showPortfolioToast } = usePortfolioToast()
 
 const mapViewRef = ref(null)
 const pointSearchOpen = ref(false)
@@ -3692,7 +3704,11 @@ function onDocumentClick(event) {
     return
   }
 
+  const wasSelected = isPortfolioSideMonthSelected(surfaces, monthFull)
   toggleSideMonth(surfaces, monthFull)
+  showPortfolioToast(
+    wasSelected ? 'Убрано из портфеля' : 'Добавлено в портфель'
+  )
 
   const popupRoot =
     monthEl.closest('.popup') || monthEl.closest('.albion-popup')
@@ -5640,5 +5656,12 @@ onBeforeUnmount(() => {
     min-height: 0;
     overflow: hidden;
   }
+}
+
+.card-months-hint {
+  margin-top: 6px;
+  color: #7a868f;
+  font-size: 10px;
+  line-height: 1.3;
 }
 </style>

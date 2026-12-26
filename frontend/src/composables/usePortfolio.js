@@ -484,7 +484,7 @@ function toggleMonth(surface, monthFull, price) {
      * Позицию НЕ удаляем, даже если снят последний месяц: конструкция
      * остаётся в портфеле, а в выводе для неё пишется «ничего не выбрано».
      */
-    return
+    return 'removed'
   }
 
   const monthPrice =
@@ -497,6 +497,7 @@ function toggleMonth(surface, monthFull, price) {
     addedAt: nowIso(),
     stale: false
   }
+  return 'added'
 }
 
 /*
@@ -517,7 +518,7 @@ function toggleItemMonth(surfaceId, monthFull) {
     delete item.months[monthFull]
 
     /* Позиция остаётся в списке даже без выбранных месяцев. */
-    return
+    return 'removed'
   }
 
   item.months[monthFull] = {
@@ -525,6 +526,7 @@ function toggleItemMonth(surfaceId, monthFull) {
     addedAt: nowIso(),
     stale: false
   }
+  return 'added'
 }
 
 // ------------------------------------------------------------ сторона целиком
