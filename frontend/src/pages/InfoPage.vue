@@ -310,7 +310,7 @@ onMounted(load)
      страница всегда выше экрана и появляется прокрутка. */
   min-height: auto !important;
 
-  background: #f3f5f6;
+  background: #e8ecec;
 }
 
 .info-shell {

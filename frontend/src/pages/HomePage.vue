@@ -19,7 +19,7 @@ import HomeSlider from '@/components/home/HomeSlider.vue'
     100dvh - var(--albion-header-h, 78px) - var(--albion-footer-h, 46px)
   );
   overflow: hidden;
-  background: var(--albion-bg, #f3f5f6);
+  background: #e8ecec;
   color: var(--albion-text, #17212b);
 }
 </style>
