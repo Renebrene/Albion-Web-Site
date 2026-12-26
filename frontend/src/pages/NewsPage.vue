@@ -2,13 +2,8 @@
   <q-page class="news-page">
     <div class="news-container">
       <h1 class="sr-only"> Новости </h1>
-      <!-- Заголовок и фильтры зафиксированы, лента новостей
-           прокручивается под ними. -->
+      <!-- Фильтры зафиксированы, лента новостей прокручивается под ними. -->
       <div class="news-sticky">
-        <header class="news-header">
-          <p>События, проекты и новые возможности компании</p>
-        </header>
-
         <nav class="news-categories">
           <button
             v-for="category in categories"
@@ -300,17 +295,6 @@ watch([filteredNews, loading], async () => {
   line-height: 1.4;
 }
 
-.news-header {
-  margin-bottom: 20px;
-}
-
-.news-header p {
-  margin: 0;
-  color: #78848b;
-  font-size: clamp(11px, 0.8vw, 12px);
-  line-height: 1.45;
-}
-
 .news-categories {
   display: flex;
   align-items: center;
@@ -414,11 +398,6 @@ watch([filteredNews, loading], async () => {
 }
 
 @media (max-width: 650px) {
-  .news-header p {
-    margin-top: 10px;
-    text-align: left;
-  }
-
   .news-categories {
     overflow-x: auto;
   }
