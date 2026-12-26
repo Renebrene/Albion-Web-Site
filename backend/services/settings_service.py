@@ -189,6 +189,17 @@ SETTINGS_SCHEMA: list[dict[str, Any]] = [
         "group": "map",
         "default": "/storage/map/rostov.pmtiles",
     },
+    {
+        "key": "catalog_layout",
+        "label": "Вариант отображения карты/списка/поиска по точке",
+        "type": "select",
+        "group": "map",
+        "options": [
+            {"label": "Старый", "value": "old"},
+            {"label": "Новый", "value": "new"},
+        ],
+        "default": "old",
+    },
     # Логика цвета точек на карте:
     #   three — три цвета (свободно / частично занято / занято);
     #   two   — два цвета (зелёный, если есть хоть одна свободная

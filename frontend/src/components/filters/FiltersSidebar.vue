@@ -48,7 +48,7 @@
       </div>
     </section>
 
-    <section class="filter-section">
+    <section v-if="layout !== 'new'" class="filter-section">
       <div class="section-title-row month-title-row">
         <div class="section-label">Свободные месяцы</div>
 
@@ -106,7 +106,7 @@
       </div>
     </section>
 
-    <section class="filter-section">
+    <section v-if="layout !== 'new'" class="filter-section">
       <div class="section-label">Формат</div>
 
       <div class="chips">
@@ -212,6 +212,12 @@ const props = defineProps({
   disabled: {
     type: Boolean,
     default: false
+  },
+
+  /* Вариант отображения: old | new. */
+  layout: {
+    type: String,
+    default: 'old'
   },
 
   /*

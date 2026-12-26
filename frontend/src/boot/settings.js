@@ -20,6 +20,7 @@ import { setShowDynCount } from '../config/dynCount'
 import { setLazyPopups } from '../config/lazyPopups'
 import { setShowConstructionIcons } from '../config/mapConstructionIcons'
 import { setUrlStateMode, setUrlStateTokenFormat } from '../config/urlStateMode'
+import { setCatalogLayout } from '../config/catalogLayout'
 import { setHolidayLayers } from '../composables/useHolidayDecor'
 
 const SYSTEM_FONT_STACK =
@@ -140,6 +141,9 @@ export function applyAppearanceSettings(settings) {
   /* Формат ссылок: читаемый или компактный токен (см. config/urlStateMode.js). */
   setUrlStateMode(settings.url_state_mode)
   setUrlStateTokenFormat(settings.url_state_token_format)
+
+  /* Вариант отображения карты/списка/поиска по точке (см. config/catalogLayout.js). */
+  setCatalogLayout(settings.catalog_layout)
 
   /*
    * Цвета точек на карте (см. config/mapColors.js). Применяем и в JS

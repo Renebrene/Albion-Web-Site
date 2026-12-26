@@ -5,6 +5,7 @@
       <FiltersSidebar
         v-if="workspaceMode !== 'point'"
         :mode="workspaceMode"
+        :layout="catalogLayoutValue"
         v-model:selected-months="selectedMonths"
         v-model:month-logic="monthLogic"
         v-model:selected-types="selectedTypes"
@@ -48,6 +49,88 @@
           <button type="button" class="slide-btn" @click="reloadConstructions">
             Повторить
           </button>
+        </div>
+
+        <div
+          v-if="catalogLayoutValue === 'new' && workspaceMode !== 'point'"
+          class="workspace-top-filters"
+        >
+          <div class="top-filter-block">
+            <div class="top-filter-label">Формат</div>
+            <div class="top-filter-chips">
+              <button
+                v-for="type in types"
+                :key="type"
+                type="button"
+                class="top-chip top-chip--type"
+                :class="{ active: selectedTypes.includes(type) }"
+                :aria-pressed="selectedTypes.includes(type)"
+                :disabled="
+                  chatResultsActive ||
+                  (selectedTypes.length === 1 && selectedTypes.includes(type))
+                "
+                :title="
+                  selectedTypes.length === 1 && selectedTypes.includes(type)
+                    ? 'Должен остаться хотя бы один формат'
+                    : type
+                "
+                @click="toggleType(type)"
+              >
+                <FormatIcon
+                  :type="type"
+                  :color="selectedTypes.includes(type) ? '#ffffff' : '#5b6873'"
+                />
+                <span>{{ type }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="top-filter-divider" aria-hidden="true"></div>
+
+          <div class="top-filter-block top-filter-block--months">
+            <div class="top-filter-label">Свободные месяцы</div>
+            <div class="top-filter-chips">
+              <button
+                v-for="month in months"
+                :key="month.value"
+                type="button"
+                class="top-chip"
+                :class="{ active: selectedMonths.includes(month.value) }"
+                :aria-pressed="selectedMonths.includes(month.value)"
+                :disabled="chatResultsActive"
+                @click="toggleMonthFilter(month.value)"
+              >
+                {{ month.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="top-filter-logic">
+            <div class="top-filter-label">Условие</div>
+            <div class="logic-switch">
+              <button
+                type="button"
+                :class="{ active: monthLogic === 'AND' }"
+                :aria-pressed="monthLogic === 'AND'"
+                :disabled="chatResultsActive"
+                @click="monthLogic = 'AND'"
+                >И</button
+              >
+              <button
+                type="button"
+                :class="{ active: monthLogic === 'OR' }"
+                :aria-pressed="monthLogic === 'OR'"
+                :disabled="chatResultsActive"
+                @click="monthLogic = 'OR'"
+                >ИЛИ</button
+              >
+            </div>
+            <div class="top-filter-logic-hint">{{
+              monthLogic === 'AND'
+                ? 'Только если все выбранные месяцы свободны'
+                : 'Любой свободный месяц из выбранных'
+            }}</div>
+          </div>
         </div>
 
         <!-- Плавающий блок: переключатель (слева) + поиск (справа) -->
@@ -573,6 +656,9 @@
                                   isMonthSelected(row.id, month.full)
                                 "
                                 :title="getMonthStatusLabel(row, month.full)"
+                                :aria-label="
+                                  monthAriaLabel(row, month.full, month.short)
+                                "
                                 @click="onCardMonthClick(block, row, month)"
                               >
                                 {{ month.short }}
@@ -616,6 +702,13 @@
                           "
                           :title="
                             getMonthStatusLabel(blockPrimary(block), month.full)
+                          "
+                          :aria-label="
+                            monthAriaLabel(
+                              blockPrimary(block),
+                              month.full,
+                              month.short
+                            )
                           "
                           @click="
                             onCardMonthClick(block, blockPrimary(block), month)
@@ -923,6 +1016,8 @@ import { useConstructionsFilter } from '../composables/useConstructionsFilter'
 import { useChatWorkspace } from '../composables/useChatWorkspace'
 import { usePortfolio } from '../composables/usePortfolio'
 import { usePortfolioToast } from '../composables/usePortfolioToast'
+import { useCatalogLayout } from '../config/catalogLayout'
+import FormatIcon from '../components/filters/FormatIcon.vue'
 import {
   photoLabel,
   sanitizeFileName,
@@ -1275,6 +1370,18 @@ function isMonthLocked(surface, monthFull) {
   return !isFree(surface, monthFull)
 }
 
+function monthAriaLabel(surface, monthFull, short) {
+  const status = getMonthStatusLabel(surface, monthFull)
+  const id = surfaceIdOf(surface)
+  if (id === null) return `${short}. ${status}`
+  const selected = isMonthSelected(id, monthFull)
+  const locked = isMonthLocked(surface, monthFull)
+  if (locked) return `${short}. ${status}. Недоступно для выбора`
+  if (selected)
+    return `${short}. ${status}. Выбрано в портфеле, нажмите чтобы убрать`
+  return `${short}. ${status}. Нажмите чтобы добавить в портфель`
+}
+
 /* Клик по месяцу: свободный добавляет, выбранный снимает. */
 function onCardMonthClick(block, surface, month) {
   const id = surfaceIdOf(surface)
@@ -1304,6 +1411,28 @@ const loading = ref(true)
 const loadError = ref('')
 const { resultIds: chatResultIds } = useChatWorkspace()
 const { showPortfolioToast } = usePortfolioToast()
+
+function toggleType(type) {
+  const value = String(type || '').trim()
+  if (!value) return
+  const list = selectedTypes.value || []
+  if (list.includes(value)) {
+    if (list.length <= 1) return
+    selectedTypes.value = list.filter(t => t !== value)
+  } else {
+    selectedTypes.value = [...list, value]
+  }
+}
+
+function toggleMonthFilter(month) {
+  const value = String(month || '').trim()
+  if (!value) return
+  const list = selectedMonths.value || []
+  if (list.includes(value)) selectedMonths.value = list.filter(m => m !== value)
+  else selectedMonths.value = [...list, value]
+}
+const { catalogLayoutRef } = useCatalogLayout()
+const catalogLayoutValue = computed(() => catalogLayoutRef.value)
 
 const mapViewRef = ref(null)
 const pointSearchOpen = ref(false)
@@ -5663,5 +5792,115 @@ onBeforeUnmount(() => {
   color: #7a868f;
   font-size: 10px;
   line-height: 1.3;
+}
+
+.workspace-top-filters {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #dfe5e8;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+}
+.top-filter-block {
+  min-width: 0;
+}
+.top-filter-block--months {
+  flex: 1 1 auto;
+}
+.top-filter-label {
+  margin-bottom: 6px;
+  color: #5b6873;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.top-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.top-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #d5dce1;
+  border-radius: 8px;
+  background: #fff;
+  color: #34424d;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.top-chip:hover {
+  border-color: #9fb0bb;
+}
+.top-chip.active {
+  background: #17212b;
+  border-color: #17212b;
+  color: #fff;
+}
+.top-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.top-chip--type {
+  padding-left: 8px;
+}
+.top-filter-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #dfe5e8;
+  flex: 0 0 auto;
+}
+.top-filter-logic {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 0 0 280px;
+}
+.top-filter-logic .logic-switch {
+  display: inline-flex;
+  gap: 4px;
+}
+.top-filter-logic .logic-switch button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d5dce1;
+  border-radius: 8px;
+  background: #fff;
+  color: #34424d;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.top-filter-logic .logic-switch button.active {
+  background: #17212b;
+  border-color: #17212b;
+  color: #fff;
+}
+.top-filter-logic-hint {
+  color: #5b6873;
+  font-size: 11px;
+  line-height: 1.35;
+}
+@media (max-width: 1100px) {
+  .workspace-top-filters {
+    flex-wrap: wrap;
+  }
+  .top-filter-divider {
+    display: none;
+  }
+  .top-filter-logic {
+    margin-left: 0;
+    flex-basis: auto;
+  }
 }
 </style>
