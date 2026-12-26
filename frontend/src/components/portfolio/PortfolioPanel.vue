@@ -26,7 +26,17 @@
 
     <!-- ПУСТОЕ СОСТОЯНИЕ -->
     <div v-if="!count" class="portfolio-empty">
-      Портфель пуст — добавляйте месяцы на карточках.
+      <div class="portfolio-empty-title">Портфель пуст</div>
+      <div class="portfolio-empty-steps">
+        Выберите конструкцию → отметьте свободный месяц → отправьте заявку
+      </div>
+      <RouterLink
+        class="portfolio-empty-cta"
+        to="/vozmozhnosti"
+        @click="$emit('navigate')"
+      >
+        Перейти к карте и списку
+      </RouterLink>
     </div>
 
     <!-- СПИСОК ПОЗИЦИЙ -->
@@ -1571,11 +1581,35 @@ function confirmClear() {
 
 .portfolio-empty {
   padding: 16px 4px;
-
   color: #5b6873;
-
   font-size: 13px;
   line-height: 1.45;
+}
+
+.portfolio-empty-title {
+  font-weight: 800;
+  color: #17212b;
+  margin-bottom: 6px;
+}
+
+.portfolio-empty-steps {
+  margin-bottom: 12px;
+}
+
+.portfolio-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--albion-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.portfolio-empty-cta:hover {
+  opacity: 0.92;
 }
 
 /* --------------------------------------------------------- Список */
