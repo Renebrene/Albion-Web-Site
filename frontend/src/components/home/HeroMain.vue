@@ -39,13 +39,8 @@
                     v-html="safeHtml(item.text)"
                   ></p>
 
-                  <!-- Факты для слайда «Комплексные рекламные решения»:
-                     год основания и количество поверхностей из базы. -->
+                  <!-- Факт для слайда «Комплексные рекламные решения». -->
                   <div v-if="isComplexSlide(item, hi)" class="hero-facts">
-                    <div class="hero-fact">
-                      <span>год основания</span>
-                      <b>{{ foundedYear }}</b>
-                    </div>
                     <div class="hero-fact">
                       <span>рекламных поверхностей</span>
                       <b>{{ surfacesCountLabel }}</b>
