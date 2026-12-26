@@ -8,7 +8,7 @@ import threading
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from backend.chat import llm
@@ -111,6 +111,96 @@ def _build_bridge():
 
 _store = _build_store()
 _service = ChatService(bridge=_build_bridge(), store=_store)
+
+
+_FORMAT_LABELS = {
+    "Щит": "Щиты",
+    "Сити-формат": "Сити-форматы",
+    "Скроллер": "Скроллеры",
+    "Призматрон": "Призматроны",
+    "Видеоэкран": "Видеоэкраны",
+    "Пиллар": "Пиллары",
+}
+
+_MONTH_NAMES = (
+    "январь", "февраль", "март", "апрель", "май", "июнь",
+    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь",
+)
+
+
+@router.get("/branch-options")
+def chat_branch_options():
+    """Варианты для пошагового диалога умного чата из БД конструкций.
+
+    Города и форматы берутся из активных конструкций/поверхностей, поэтому
+    в ветвлении не появляются пустые варианты. Месяцы — текущий и два
+    следующих.
+    """
+    from datetime import date
+
+    with get_connection() as conn:
+        conn.execute("SET TRANSACTION READ ONLY")
+        city_rows = conn.execute(
+            """
+            SELECT ci.name, COUNT(DISTINCT c.id), COUNT(s.id)
+            FROM cities ci
+            JOIN constructions c ON c.city_id = ci.id AND c.is_active
+            JOIN surfaces s ON s.construction_id = c.id AND s.is_active
+            WHERE ci.is_active
+            GROUP BY ci.id, ci.name
+            HAVING COUNT(s.id) > 0
+            ORDER BY COUNT(s.id) DESC, ci.name
+            """
+        ).fetchall()
+        format_rows = conn.execute(
+            """
+            SELECT COALESCE(NULLIF(type, ''), '—') AS tp, COUNT(*) AS c
+            FROM surfaces
+            WHERE is_active
+            GROUP BY tp
+            HAVING COUNT(*) > 0
+            ORDER BY c DESC, tp
+            """
+        ).fetchall()
+        conn.rollback()
+
+    today = date.today()
+    months = []
+    year = today.year
+    month = today.month
+    for _ in range(3):
+        months.append({
+            "value": str(month),
+            "name": _MONTH_NAMES[month - 1],
+            "label": _MONTH_NAMES[month - 1].capitalize() + f" {year}",
+        })
+        month += 1
+        if month > 12:
+            month = 1
+            year += 1
+
+    cities = [
+        {
+            "value": str(name),
+            "label": str(name),
+            "constructions": int(constructions or 0),
+            "count": int(surfaces or 0),
+        }
+        for name, constructions, surfaces in city_rows
+    ]
+    formats = [
+        {
+            "value": str(tp),
+            "label": _FORMAT_LABELS.get(str(tp), str(tp)),
+            "count": int(count or 0),
+        }
+        for tp, count in format_rows
+    ]
+
+    return JSONResponse(
+        content={"cities": cities, "formats": formats, "months": months},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.post("", response_model=ChatSessionResponse)

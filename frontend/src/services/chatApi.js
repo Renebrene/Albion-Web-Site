@@ -87,6 +87,14 @@ export function sendChatMessage(payload, signal) {
   })
 }
 
+/* Варианты ветвления умного чата: города/форматы из БД конструкций. */
+export function getChatBranchOptions() {
+  return request('/chat/branch-options', {
+    method: 'GET',
+    timeoutMs: RESET_TIMEOUT_MS
+  })
+}
+
 /*
  * Потоковый ответ: сервер присылает SSE-события `results` (карточки готовы,
  * LLM ещё думает) и `answer` (финальный текст). Если поток недоступен,

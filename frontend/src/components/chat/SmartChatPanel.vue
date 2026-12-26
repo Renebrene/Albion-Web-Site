@@ -63,16 +63,46 @@
       role="log"
       aria-live="polite"
     >
-      <div
-        v-if="!messages.length && variant === 'compact'"
-        class="chat-greeting"
-      >
+      <div v-if="!messages.length" class="chat-greeting">
         <span class="chat-avatar" aria-hidden="true">✦</span>
 
         <div class="chat-greeting-body">
           <div class="chat-greeting-text">
-            Здравствуйте! Подберу конструкции по городу, формату, цене и
-            доступности. Можно спросить обычными словами.
+            {{ BRANCH_GREETING }}
+          </div>
+
+          <div class="chat-branch chat-branch--greeting">
+            <div class="chat-branch-question">С чего начнём?</div>
+            <div class="chat-branch-options">
+              <button
+                type="button"
+                class="chat-branch-option"
+                :disabled="loading || branchLoading"
+                @click="startBranch('city')"
+              >
+                Подобрать по городу
+              </button>
+              <button
+                type="button"
+                class="chat-branch-option"
+                :disabled="loading || branchLoading"
+                @click="startBranch('format')"
+              >
+                Подобрать по формату
+              </button>
+              <button
+                type="button"
+                class="chat-branch-option"
+                :disabled="loading || branchLoading"
+                @click="startBranch('free')"
+              >
+                Свободные на месяц
+              </button>
+            </div>
+            <div v-if="branchFailed" class="chat-branch-note">
+              Не удалось загрузить варианты из базы. Можно просто написать
+              вопрос в поле ниже.
+            </div>
           </div>
 
           <div class="chat-suggestions">
@@ -149,6 +179,30 @@
                 />
               </button>
             </div>
+            <!-- Ветвление умного чата: вопросы и варианты из БД конструкций. -->
+            <div v-if="message.branch" class="chat-branch">
+              <div
+                class="chat-branch-options"
+                :class="{
+                  'chat-branch-options--scroll': message.branch.step === 'city'
+                }"
+              >
+                <button
+                  v-for="option in branchChoices(message.branch)"
+                  :key="`${option.value}-${option.label}`"
+                  type="button"
+                  class="chat-branch-option"
+                  :disabled="loading"
+                  @click="chooseBranch(message, option)"
+                >
+                  <span>{{ option.label }}</span>
+                  <span v-if="option.count" class="chat-branch-count">
+                    {{ option.count }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <div v-if="message.warnings?.length" class="chat-warning">
               {{ message.warnings.join(' ') }}
             </div>
@@ -414,9 +468,10 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { getChatBranchOptions } from '../../services/chatApi'
 import { useChatWorkspace } from '../../composables/useChatWorkspace'
 import { usePhotoViewer } from '../../composables/usePhotoViewer'
 import { usePortfolio } from '../../composables/usePortfolio'
@@ -502,8 +557,190 @@ const {
   stop,
   reset,
   dropExchange,
-  roadrunnerActive
+  roadrunnerActive,
+  persist
 } = useSmartChat(props.chatKey)
+
+/*
+ * Ветвление «умного чата»: сначала приветствие, затем вопросы с вариантами
+ * выбора, которые приходят из БД конструкций (города и форматы).
+ */
+const BRANCH_GREETING =
+  'Здравствуйте! Помогу подобрать рекламную конструкцию по базе сети «Альбион». Ответьте на пару вопросов — покажу подходящие варианты.'
+
+const branchData = ref(null)
+const branchLoading = ref(false)
+const branchFailed = ref(false)
+
+async function loadBranchOptions() {
+  if (branchData.value || branchLoading.value) return branchData.value
+
+  branchLoading.value = true
+  branchFailed.value = false
+
+  try {
+    const data = await getChatBranchOptions()
+    branchData.value = {
+      cities: Array.isArray(data.cities) ? data.cities : [],
+      formats: Array.isArray(data.formats) ? data.formats : [],
+      months: Array.isArray(data.months) ? data.months : []
+    }
+    return branchData.value
+  } catch {
+    branchFailed.value = true
+    return null
+  } finally {
+    branchLoading.value = false
+  }
+}
+
+onMounted(loadBranchOptions)
+
+function branchQuestionText(meta) {
+  if (meta.step === 'city') {
+    return meta.mode === 'free'
+      ? 'В каком городе или районе ищем свободные конструкции?'
+      : 'Выберите город или район:'
+  }
+
+  if (meta.step === 'format') {
+    return 'Какой формат конструкции интересует?'
+  }
+
+  if (meta.step === 'month') {
+    return meta.mode === 'free'
+      ? 'На какой месяц ищем свободные конструкции?'
+      : 'На какой период планируете размещение?'
+  }
+
+  return 'Выберите вариант:'
+}
+
+function branchChoices(meta) {
+  if (!meta || !branchData.value) return []
+
+  if (meta.step === 'city') {
+    return branchData.value.cities
+  }
+
+  if (meta.step === 'format') {
+    return [
+      ...branchData.value.formats,
+      { value: '', label: 'Любой формат', count: null }
+    ]
+  }
+
+  if (meta.step === 'month') {
+    const months = branchData.value.months.map(month => ({
+      value: month.value,
+      label: month.label,
+      monthName: month.name,
+      count: null
+    }))
+
+    if (meta.mode === 'free') {
+      return months
+    }
+
+    return [
+      ...months,
+      { value: '', label: 'Без привязки к месяцу', monthName: '' }
+    ]
+  }
+
+  return []
+}
+
+function pushBranchQuestion(meta) {
+  messages.value.push({
+    role: 'assistant',
+    text: branchQuestionText(meta),
+    pending: false,
+    branch: meta
+  })
+}
+
+function buildBranchQuery(meta, option) {
+  const city = meta.city || ''
+  const month = option.monthName || ''
+
+  if (meta.mode === 'free') {
+    return `Свободные конструкции в ${city} на ${month}`
+  }
+
+  const format = meta.format || ''
+  const subject = format || 'Все конструкции'
+  const period = month ? ` на ${month}` : ''
+
+  return `${subject} в ${city}${period}`
+}
+
+async function startBranch(mode) {
+  if (loading.value || branchLoading.value) return
+
+  const data = await loadBranchOptions()
+
+  if (!data) return
+
+  const labels = {
+    city: 'Подобрать по городу',
+    format: 'Подобрать по формату',
+    free: 'Свободные на месяц'
+  }
+
+  const meta = {
+    mode,
+    step: mode === 'format' ? 'format' : 'city',
+    city: null,
+    format: null
+  }
+
+  messages.value.push({
+    role: 'assistant',
+    text: `${BRANCH_GREETING}\n\nС чего начнём?`,
+    pending: false
+  })
+  messages.value.push({ role: 'user', text: labels[mode] || labels.city })
+  pushBranchQuestion(meta)
+  persist()
+}
+
+function chooseBranch(message, option) {
+  if (!message?.branch || loading.value) return
+
+  const meta = message.branch
+
+  message.branch = null
+
+  if (meta.step === 'city') {
+    messages.value.push({ role: 'user', text: option.label })
+
+    pushBranchQuestion({
+      ...meta,
+      city: option.value,
+      step: meta.mode === 'free' ? 'month' : 'format'
+    })
+    persist()
+    return
+  }
+
+  if (meta.step === 'format') {
+    messages.value.push({ role: 'user', text: option.label })
+
+    pushBranchQuestion({
+      ...meta,
+      format: option.value || null,
+      step: 'month'
+    })
+    persist()
+    return
+  }
+
+  if (meta.step === 'month') {
+    persist()
+    void send(buildBranchQuery(meta, option))
+  }
+}
 
 /*
  * Месяцы чата — из месяцев его результатов (а не из глобального списка):
@@ -1272,6 +1509,73 @@ function loadLabel(row) {
 .chat-suggestion:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+/* Ветвление умного чата: вопросы и кнопки-варианты из БД конструкций. */
+.chat-branch {
+  margin-top: 8px;
+}
+.chat-branch-question {
+  margin-bottom: 6px;
+  color: #5b6873;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.chat-branch-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-branch-options--scroll {
+  max-height: 218px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.chat-branch-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid #d6dee3;
+  border-radius: 9px;
+  background: #fff;
+  color: #26323d;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.chat-branch-option:hover:not(:disabled) {
+  border-color: var(--albion-accent, #e2231a);
+  background: #fff6f5;
+  color: var(--albion-accent, #e2231a);
+}
+.chat-branch-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.chat-branch-count {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #eef2f4;
+  color: #5b6873;
+  font-size: 10px;
+  font-weight: 800;
+}
+.chat-branch-note {
+  margin-top: 6px;
+  color: #89949b;
+  font-size: 11px;
+  line-height: 1.4;
 }
 .chat-message-user {
   align-self: flex-end;
