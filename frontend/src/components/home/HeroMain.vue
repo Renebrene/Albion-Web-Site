@@ -779,7 +779,7 @@ defineExpose({ next, prev, go })
 
   overflow: hidden;
 
-  background: var(--albion-bg, #f3f5f6);
+  background: #d3dbe0;
   color: var(--albion-text, #17212b);
 }
 
