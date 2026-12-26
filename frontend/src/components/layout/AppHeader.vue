@@ -706,6 +706,9 @@ onMounted(async () => {
 .header-emails {
   flex: 0 0 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   text-align: right;
 }
 

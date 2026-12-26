@@ -89,15 +89,15 @@
       </article>
     </div>
 
-    <div v-if="slides.length > 1" class="v-dots">
+    <div v-if="navSlides.length > 1" class="v-dots">
       <button
-        v-for="(slide, i) in slides"
-        :key="slide.id"
+        v-for="item in navSlides"
+        :key="item.slide.id"
         type="button"
         class="v-dot"
-        :class="{ 'is-active': i === index }"
-        :aria-label="`Слайд ${i + 1}`"
-        @click="goto(i)"
+        :class="{ 'is-active': item.index === index }"
+        :aria-label="`Слайд ${item.index + 1}`"
+        @click="goto(item.index)"
       ></button>
     </div>
 
@@ -114,7 +114,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { safeCmsUrl } from '../../utils/safeCmsUrl'
 import { OPEN_HOME_SLIDE_EVENT } from '../../utils/homeSlideNavigation'
@@ -130,6 +130,13 @@ const router = useRouter()
 
 const rootRef = ref(null)
 const slides = ref([])
+
+/* Точки навигации: без служебных слайдов (форма открывается по запросу). */
+const navSlides = computed(() =>
+  slides.value
+    .map((slide, index) => ({ slide, index }))
+    .filter(item => item.slide.kind !== 'form')
+)
 const index = ref(0)
 const loading = ref(true)
 const loadError = ref('')
@@ -240,8 +247,6 @@ function slideBgStyle(slide, i) {
   return style
 }
 
-let wheelLock = 0
-
 async function load() {
   loading.value = true
   loadError.value = ''
@@ -254,7 +259,10 @@ async function load() {
     }
 
     const data = await res.json()
-    slides.value = Array.isArray(data.slides) ? data.slides : []
+    const allSlides = Array.isArray(data.slides) ? data.slides : []
+    // Слайд новостей с главной убран; форма обратной связи остаётся и
+    // открывается только по запросу (ссылка/кнопка).
+    slides.value = allSlides.filter(s => s.kind !== 'news')
     promos.value = Array.isArray(data.promos) ? data.promos : []
     heroVideos.value = Array.isArray(data.videos) ? data.videos : []
   } catch (exc) {
@@ -362,71 +370,7 @@ function onHomeSlideRequest(event) {
   if (kind) openSlideByKind(kind)
 }
 
-function onWheel(event) {
-  if (geoExpanded.value) return
-
-  /* Горизонтальный трекпад и Ctrl+wheel (zoom) не листают слайды. */
-  if (event.ctrlKey || event.deltaY === 0) return
-
-  if (slides.value.length < 2) return
-
-  /*
-   * Внутренние прокручиваемые блоки (лента новостей, мобильная раскладка
-   * hero) сначала прокручиваются сами. Как только блок докручен до края в
-   * направлении колеса — колесо листает вертикальные слайды дальше.
-   */
-  const goingDown = event.deltaY > 0
-  const target = event.target
-  if (target instanceof Element) {
-    let el = target
-
-    while (el && el !== rootRef.value) {
-      const style = window.getComputedStyle(el)
-
-      if (
-        /(auto|scroll)/.test(style.overflowY) &&
-        el.scrollHeight > el.clientHeight + 1
-      ) {
-        const atTop = el.scrollTop <= 0
-        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
-        const canScrollInside = goingDown ? !atBottom : !atTop
-
-        if (canScrollInside) {
-          return
-        }
-
-        break
-      }
-
-      el = el.parentElement
-    }
-  }
-
-  const dir = goingDown ? 1 : -1
-
-  /*
-   * Список городов/районов больше не прокручивается вручную (это бегущая
-   * строка), поэтому прежняя проверка scrollTop только глушила колесо
-   * вниз над этим блоком: scrollTop всегда 0, «докручен до края» никогда
-   * не выполнялось. Теперь слайд листается одинаково в обе стороны.
-   */
-
-  const now = Date.now()
-  if (now < wheelLock) {
-    event.preventDefault()
-    return
-  }
-
-  const next = index.value + dir
-
-  if (next < 0 || next > slides.value.length - 1) {
-    return
-  }
-
-  event.preventDefault()
-  wheelLock = now + 900
-  index.value = next
-}
+/* Прокрутка главной отключена: слайды не листаются колесом/тачпадом. */
 
 function onKey(event) {
   const tag = (event.target && event.target.tagName) || ''
@@ -472,15 +416,11 @@ watch(
 onMounted(() => {
   load()
 
-  const el = rootRef.value
-  if (el) el.addEventListener('wheel', onWheel, { passive: false })
   window.addEventListener('keydown', onKey)
   window.addEventListener(OPEN_HOME_SLIDE_EVENT, onHomeSlideRequest)
 })
 
 onBeforeUnmount(() => {
-  const el = rootRef.value
-  if (el) el.removeEventListener('wheel', onWheel)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener(OPEN_HOME_SLIDE_EVENT, onHomeSlideRequest)
 })
