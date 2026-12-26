@@ -212,10 +212,7 @@
             />
             <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
           </span>
-          <span
-            class="hero-promo-copy"
-            :class="`hero-promo-copy--${promoItems[0].font_size || 'm'}`"
-          >
+          <span class="hero-promo-copy" :style="promoFontStyle(promoItems[0])">
             <span
               class="hero-promo-item-title"
               v-html="safeHtml(promoItems[0].title)"
@@ -852,12 +849,11 @@ defineExpose({ next, prev, go })
   position: relative;
   z-index: 1;
 
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  align-content: stretch;
-  align-items: start;
-  justify-items: start;
-  row-gap: clamp(8px, 1vh, 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: clamp(8px, 1vh, 14px);
 
   height: 100%;
   min-height: 0;
@@ -1028,6 +1024,8 @@ defineExpose({ next, prev, go })
 }
 
 .hero-stage-body {
+  flex: 1 1 auto;
+  align-self: stretch;
   min-height: 0;
   width: 100%;
   display: flex;
@@ -1349,31 +1347,6 @@ defineExpose({ next, prev, go })
 
 .hero-promo-item--solo .hero-promo-item-text {
   color: #5b6873;
-}
-
-.hero-promo-copy--s .hero-promo-item-title {
-  font-size: clamp(11px, 0.8vw, 13px);
-}
-.hero-promo-copy--s .hero-promo-item-text {
-  font-size: 11px;
-}
-.hero-promo-copy--m .hero-promo-item-title {
-  font-size: clamp(12px, 0.95vw, 15px);
-}
-.hero-promo-copy--m .hero-promo-item-text {
-  font-size: 12px;
-}
-.hero-promo-copy--l .hero-promo-item-title {
-  font-size: clamp(15px, 1.2vw, 20px);
-}
-.hero-promo-copy--l .hero-promo-item-text {
-  font-size: 14px;
-}
-.hero-promo-copy--xl .hero-promo-item-title {
-  font-size: clamp(18px, 1.5vw, 26px);
-}
-.hero-promo-copy--xl .hero-promo-item-text {
-  font-size: 16px;
 }
 
 .hero-promo-empty {
