@@ -719,33 +719,25 @@ onMounted(load)
 /* ---- Traffic-light новая версия ---- */
 
 /*
- * Закладка занимает весь доступный вертикальный слот: страница не
- * прокручивается, а длинный текст листается внутри своей колонки.
+ * Закладка: сверху три колонки (светофор, текст, фото), под ними —
+ * 3D-улица в исходной высоте баннера (половина экрана).
  */
 .traffic-light-layout {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  height: clamp(
-    460px,
-    calc(
-      100dvh - var(--albion-header-h, 78px) - var(--albion-footer-h, 46px) -
-        165px
-    ),
-    820px
-  );
+  gap: 14px;
   min-height: 0;
 }
 
 /*
- * Три колонки: компактный светофор → текст (половина прежней ширины) →
- * фотографии справа. Под ними — 3D-улица во всю ширину.
+ * Три колонки: компактный светофор → текст → фотографии справа сеткой
+ * 4×2 (остальные фото прокручиваются внутри колонки).
  */
 .tl-layout {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
-  flex: 1 1 auto;
+  align-items: start;
   min-height: 0;
 }
 
@@ -753,7 +745,7 @@ onMounted(load)
 .tl-light {
   align-self: start;
   width: 100%;
-  height: min(100%, 240px);
+  height: 220px;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -799,18 +791,19 @@ onMounted(load)
 /* Содержимое. */
 .tl-content {
   min-height: 0;
+  max-height: 220px;
   overflow-y: auto;
   padding-right: 8px;
   color: #3a4750;
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 /* Объединённый текст: сохраняем переносы строк. */
 .tl-text {
   color: #3a4750;
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.55;
   white-space: pre-wrap;
 }
 
@@ -821,17 +814,22 @@ onMounted(load)
 }
 
 /*
- * Фотографии справа: сетка 4×3 на всю высоту колонки (10 фото видны
- * сразу). На узких экранах — горизонтальная лента.
+ * Фотографии справа: 4 в ряд и 2 видимых ряда; остальные фото —
+ * прокруткой внутри колонки. На узких экранах — горизонтальная лента.
  */
 .tl-photo-gallery {
   min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
+  grid-auto-rows: 107px;
   gap: 6px;
-  overflow: hidden;
+  height: 220px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 33, 43, 0.3) transparent;
 }
 
 .tl-photo-thumb {
@@ -873,11 +871,12 @@ onMounted(load)
   width: 100%;
 }
 
-/* 3D-улица внизу закладки. */
+/* 3D-улица внизу закладки: исходная высота баннера — половина экрана. */
 .tl-road-stage {
   position: relative;
   flex: 0 0 auto;
-  height: clamp(140px, 21vh, 190px);
+  height: 50vh;
+  min-height: 220px;
   overflow: hidden;
   border-radius: 14px;
   background: #9fd4ec;
@@ -949,6 +948,7 @@ onMounted(load)
   }
 
   .tl-content {
+    max-height: none;
     overflow: visible;
     padding-right: 0;
   }
@@ -964,6 +964,7 @@ onMounted(load)
 
   .tl-photo-gallery {
     display: flex;
+    height: 84px;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
@@ -977,7 +978,8 @@ onMounted(load)
   }
 
   .tl-road-stage {
-    height: 160px;
+    height: 200px;
+    min-height: 0;
   }
 }
 </style>
