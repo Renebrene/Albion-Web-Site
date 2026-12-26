@@ -1039,13 +1039,13 @@ onMounted(async () => {
 
   border-radius: 50%;
 
-  background: rgba(23, 33, 43, 0.55);
+  background: rgba(236, 72, 153, 0.42);
   color: #fff;
 
-  opacity: 0.72;
+  opacity: 1;
 
   backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(15, 23, 32, 0.28);
+  box-shadow: 0 8px 24px rgba(236, 72, 153, 0.28);
 
   transition:
     opacity 0.15s ease,
@@ -1054,8 +1054,7 @@ onMounted(async () => {
 }
 
 .chat-fab:hover {
-  background: rgba(225, 42, 31, 0.85);
-  opacity: 1;
+  background: rgba(236, 72, 153, 0.72);
   transform: translateY(-2px);
 }
 

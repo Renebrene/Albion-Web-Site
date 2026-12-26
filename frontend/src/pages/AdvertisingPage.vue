@@ -391,7 +391,7 @@
                               'is-old': promoPriceOf(blockPrimary(block))
                             }"
                           >
-                            {{ blockPrimary(block).price }}
+                            {{ formatPrice(blockPrimary(block).price) }}
                           </span>
 
                           <span
@@ -413,7 +413,9 @@
                             class="card-promo-price"
                           >
                             <span class="promo-price-value">
-                              {{ promoPriceOf(blockPrimary(block)) }}
+                              {{
+                                formatPrice(promoPriceOf(blockPrimary(block)))
+                              }}
                             </span>
                             <span class="promo-price-currency"> ₽ </span>
                             <span class="promo-price-note">
@@ -926,6 +928,19 @@ import { mapDebug } from '../map/mapDebug'
 /* Акционная цена из отдельной колонки 1С (пока в данных отсутствует). */
 function promoPriceOf(item) {
   return String(item?.promoPrice ?? item?.promo_price ?? '').trim()
+}
+
+function formatPrice(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return ''
+  const compact = raw.replace(/\s+/g, '')
+  if (!/^-?\d+(?:[.,]\d+)?$/.test(compact)) return raw
+  const normalized = compact.replace(',', '.')
+  const sign = normalized.startsWith('-') ? '-' : ''
+  const unsigned = sign ? normalized.slice(1) : normalized
+  const [intPart, fracPart] = unsigned.split('.')
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')
+  return sign + grouped + (fracPart ? ',' + fracPart : '')
 }
 
 function getCardMonthState(item, month) {

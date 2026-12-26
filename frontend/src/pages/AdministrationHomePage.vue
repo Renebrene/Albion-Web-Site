@@ -1721,7 +1721,10 @@ const EXTRA_OPTIONS = [
 const KIND_OPTIONS = [
   { label: 'Верхний (карусель о компании)', value: 'hero' },
   { label: 'Города и районы → карта', value: 'geo' },
-  { label: 'Светофорные объекты (код баннера)', value: 'road-banner' },
+  {
+    label: '3D-улица / код баннера (для вкладки «Информация»)',
+    value: 'road-banner'
+  },
   { label: 'Новости', value: 'news' },
   { label: 'Форма обратной связи', value: 'form' },
   { label: 'Обычный текст', value: 'text' }
