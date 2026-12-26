@@ -1655,3 +1655,195 @@ h6 {
     width: 34px;
   }
 }
+
+/* =========================================================
+   ТЁМНАЯ ТЕМА
+   ========================================================= */
+:root[data-theme='dark'] {
+  --albion-bg: #0f1419;
+  --albion-text: #e8edf1;
+  --q-dark-page: #0f1419;
+  --q-dark: #151c23;
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] body {
+  background: #0f1419;
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .q-layout,
+:root[data-theme='dark'] .q-page-container,
+:root[data-theme='dark'] .q-page {
+  background: #0f1419;
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .q-card,
+:root[data-theme='dark'] .q-menu,
+:root[data-theme='dark'] .q-dialog__inner > div {
+  background: #182028;
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .q-field__native,
+:root[data-theme='dark'] .q-field__input,
+:root[data-theme='dark'] .q-field__label {
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .q-field--outlined .q-field__control:before {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+:root[data-theme='dark'] .q-separator {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Общие поверхности проекта в тёмной теме. */
+:root[data-theme='dark'] .news-page,
+:root[data-theme='dark'] .info-page,
+:root[data-theme='dark'] .dir-page,
+:root[data-theme='dark'] .home-page,
+:root[data-theme='dark'] .hero-main {
+  background: #0f1419 !important;
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .news-card,
+:root[data-theme='dark'] .dir-card,
+:root[data-theme='dark'] .tl-photo-thumb,
+:root[data-theme='dark'] .construction-card,
+:root[data-theme='dark'] .filters-sidebar,
+:root[data-theme='dark'] .search-panel,
+:root[data-theme='dark'] .account-card,
+:root[data-theme='dark'] .portfolio-panel,
+:root[data-theme='dark'] .cookie-consent {
+  background: #182028 !important;
+  color: #e8edf1;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme='dark'] .news-title,
+:root[data-theme='dark'] .news-lead,
+:root[data-theme='dark'] .dir-title,
+:root[data-theme='dark'] .dir-card-title,
+:root[data-theme='dark'] .dir-text,
+:root[data-theme='dark'] .info-tab,
+:root[data-theme='dark'] .dir-tab,
+:root[data-theme='dark'] .news-tab,
+:root[data-theme='dark'] .nav-label,
+:root[data-theme='dark'] .phone,
+:root[data-theme='dark'] .address {
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .news-tab,
+:root[data-theme='dark'] .info-tab,
+:root[data-theme='dark'] .dir-tab {
+  color: #aab6bf;
+}
+:root[data-theme='dark'] .news-tab.is-active,
+:root[data-theme='dark'] .news-tab:hover,
+:root[data-theme='dark'] .info-tab.is-active,
+:root[data-theme='dark'] .info-tab:hover,
+:root[data-theme='dark'] .dir-tab.is-active,
+:root[data-theme='dark'] .dir-tab:hover {
+  color: #f3f6f8;
+}
+
+:root[data-theme='dark'] .site-footer,
+:root[data-theme='dark'] .header {
+  background: #121a21;
+  color: #e8edf1;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme='dark'] .footer-main,
+:root[data-theme='dark'] .footer-bottom {
+  background: transparent;
+}
+
+:root[data-theme='dark'] .footer-links a,
+:root[data-theme='dark'] .footer-copy,
+:root[data-theme='dark'] .footer-address,
+:root[data-theme='dark'] .header-emails a {
+  color: #c4ced6;
+}
+
+:root[data-theme='dark'] .news-sticky {
+  background: #0f1419;
+}
+
+:root[data-theme='dark'] .tl-content,
+:root[data-theme='dark'] .tl-text {
+  color: #d5dde3;
+}
+
+:root[data-theme='dark'] .dir-activity,
+:root[data-theme='dark'] .dir-production-item,
+:root[data-theme='dark'] .dir-chip {
+  background: #202a33;
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] .card-content,
+:root[data-theme='dark'] .card-title,
+:root[data-theme='dark'] .card-place,
+:root[data-theme='dark'] .card-meta {
+  color: #e8edf1;
+}
+
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] select {
+  background-color: #121a21;
+  color: #e8edf1;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* =========================================================
+   ДОСТУПНОСТЬ
+   ========================================================= */
+:root[data-font-size='large'] {
+  --albion-font-size: 19px;
+}
+:root[data-font-size='xlarge'] {
+  --albion-font-size: 22px;
+}
+
+:root[data-contrast='high'] {
+  --albion-accent: #ff2a1a;
+  --albion-text: #000;
+  --albion-bg: #fff;
+}
+:root[data-contrast='high'] body,
+:root[data-contrast='high'] .q-page {
+  background: #fff !important;
+  color: #000 !important;
+}
+:root[data-contrast='high'] a,
+:root[data-contrast='high'] button {
+  text-decoration-thickness: 2px;
+}
+:root[data-contrast='high'] .news-card,
+:root[data-contrast='high'] .dir-card,
+:root[data-contrast='high'] .construction-card,
+:root[data-contrast='high'] .filters-sidebar,
+:root[data-contrast='high'] .q-card {
+  border: 2px solid #000 !important;
+  box-shadow: none !important;
+}
+
+:root.a11y-underline-links a {
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+
+:root.a11y-reduce-motion *,
+:root.a11y-reduce-motion *::before,
+:root.a11y-reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
