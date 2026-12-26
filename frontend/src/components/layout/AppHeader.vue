@@ -422,7 +422,7 @@ async function handleLogout() {
 const DEFAULT_MENU = [
   { key: 'home', label: 'ГЛАВНАЯ', url: '/' },
   { key: 'vozmozhnosti', label: 'КАРТА', url: '/vozmozhnosti' },
-  { key: 'napravleniya', label: 'НАПРАВЛЕНИЯ', url: '/napravleniya' },
+  { key: 'napravleniya', label: 'ДЕЯТЕЛЬНОСТЬ', url: '/napravleniya' },
   { key: 'novosti', label: 'НОВОСТИ', url: '/novosti' },
   { key: 'informaciya', label: 'ИНФОРМАЦИЯ', url: '/informaciya' },
   { key: 'kontakty', label: 'КОНТАКТЫ', url: '/kontakty' }
