@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -61,8 +61,9 @@ def robots():
 
 
 @crawler_router.get("/sitemap.xml")
-def sitemap():
+def sitemap(request: Request):
+    base = str(request.base_url).rstrip("/")
     return PlainTextResponse(
-        svc.sitemap_xml(),
+        svc.sitemap_xml(base),
         media_type="application/xml",
     )

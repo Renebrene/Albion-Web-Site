@@ -328,23 +328,71 @@ def robots_txt() -> str:
     return "\n".join(lines) + "\n"
 
 
-def sitemap_xml() -> str:
+def sitemap_xml(base_url: str = "") -> str:
     seo = get_public_seo()
-    base = _site_url(seo)
+    base = (base_url or _site_url(seo)).rstrip("/")
 
-    entries = []
+    static_urls = [
+        ("/", "weekly", "1.0"),
+        ("/vozmozhnosti", "weekly", "0.9"),
+        ("/napravleniya", "monthly", "0.8"),
+        ("/novosti", "daily", "0.8"),
+        ("/informaciya", "monthly", "0.7"),
+        ("/o-kompanii", "monthly", "0.6"),
+        ("/kontakty", "monthly", "0.7"),
+    ]
 
-    for page in PAGES:
-        if not page["index"]:
-            continue
+    def esc(value: str) -> str:
+        return (
+            str(value)
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+            .replace("'", "&apos;")
+        )
 
-        loc = f"{base}{'' if page['path'] == '/' else page['path']}" if base else page["path"]
+    entries: list[str] = []
+    for path, changefreq, priority in static_urls:
+        loc = esc(f"{base}{path}" if base else path)
         entries.append(
             "  <url>\n"
             f"    <loc>{loc}</loc>\n"
-            "    <changefreq>weekly</changefreq>\n"
+            f"    <changefreq>{changefreq}</changefreq>\n"
+            f"    <priority>{priority}</priority>\n"
             "  </url>"
         )
+
+    try:
+        from backend.services.data_service import get_connection
+
+        with get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT slug, COALESCE(updated_at, published_at, created_at) AS dt
+                FROM news
+                WHERE is_published = TRUE AND COALESCE(slug, '') <> ''
+                ORDER BY COALESCE(published_at, created_at) DESC NULLS LAST, id DESC
+                """
+            ).fetchall()
+        for slug, dt in rows:
+            loc = esc(f"{base}/novosti/{slug}" if base else f"/novosti/{slug}")
+            parts = ["  <url>", f"    <loc>{loc}</loc>"]
+            if dt:
+                try:
+                    parts.append(f"    <lastmod>{esc(dt.date().isoformat())}</lastmod>")
+                except Exception:
+                    parts.append(f"    <lastmod>{esc(str(dt)[:10])}</lastmod>")
+            parts.extend(
+                [
+                    "    <changefreq>monthly</changefreq>",
+                    "    <priority>0.6</priority>",
+                    "  </url>",
+                ]
+            )
+            entries.append("\n".join(parts))
+    except Exception:
+        pass
 
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
