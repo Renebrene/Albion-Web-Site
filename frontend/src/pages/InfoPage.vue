@@ -814,17 +814,19 @@ onMounted(load)
 }
 
 /*
- * Фотографии справа: 4 в ряд и 2 видимых ряда; остальные фото —
- * прокруткой внутри колонки. На узких экранах — горизонтальная лента.
+ * Фотографии справа: 4 в ряд и 2 видимых ряда квадратных превью; остальные
+ * фото — прокруткой внутри колонки. На узких экранах — горизонтальная лента.
  */
 .tl-photo-gallery {
   min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 107px;
+  grid-auto-rows: max-content;
   gap: 6px;
-  height: 220px;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  height: auto;
   overflow-x: hidden;
   overflow-y: auto;
   padding-right: 2px;
@@ -834,7 +836,8 @@ onMounted(load)
 
 .tl-photo-thumb {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -858,7 +861,7 @@ onMounted(load)
 .tl-photo-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -964,7 +967,8 @@ onMounted(load)
 
   .tl-photo-gallery {
     display: flex;
-    height: 84px;
+    aspect-ratio: auto;
+    height: 96px;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
@@ -973,8 +977,9 @@ onMounted(load)
   /* На мобильном фото фиксированной ширины — лента прокручивается. */
   .tl-photo-thumb {
     flex: 0 0 auto;
-    width: 120px;
-    height: 80px;
+    width: 96px;
+    height: 96px;
+    aspect-ratio: auto;
   }
 
   .tl-road-stage {
