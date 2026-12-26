@@ -156,7 +156,7 @@
 
       <div class="cities-list">
         <div
-          v-for="city in cities"
+          v-for="city in sortedCities"
           :key="city"
           class="city-row"
           :class="{ active: selectedCities.includes(city) }"
@@ -189,6 +189,8 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
   /* Текущий режим рабочей области: 'map' | 'list' — от него зависит заголовок. */
   mode: {
@@ -265,6 +267,20 @@ const emit = defineEmits([
   'focus-city',
   'remove-point'
 ])
+
+/* Выбранные города поднимаем наверх списка. */
+const sortedCities = computed(() => {
+  const selected = new Set(props.selectedCities || [])
+  if (!selected.size) return props.cities || []
+  const list = props.cities || []
+  const top = []
+  const rest = []
+  for (const city of list) {
+    if (selected.has(city)) top.push(city)
+    else rest.push(city)
+  }
+  return [...top, ...rest]
+})
 
 function toggleMonth(value) {
   if (props.disabled) {
