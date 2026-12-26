@@ -68,6 +68,24 @@ def public_traffic_light_code():
     )
 
 
+@public_router.get("/info/traffic-light")
+def public_traffic_light():
+    """Данные закладки «Светофорные объекты» (для страницы «Деятельность»)."""
+    with get_connection() as conn:
+        tabs = svc._load_tabs(conn)
+
+    tl_tab = None
+    for tab in tabs:
+        if tab["kind"] == "traffic-light":
+            tl_tab = tab
+            break
+
+    if tl_tab is None:
+        return {"image_url": None, "custom_html": "", "text": "", "photos": []}
+
+    return svc._parse_traffic_light_content(tl_tab["content"])
+
+
 # ---------------------------------------------------------------- admin
 
 
