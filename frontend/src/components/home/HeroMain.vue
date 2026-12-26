@@ -183,13 +183,8 @@
           </div>
         </div>
 
-        <component
-          :is="promoItems[0].external ? 'a' : 'RouterLink'"
+        <div
           v-if="promoItems.length"
-          :to="promoItems[0].external ? undefined : promoItems[0].href"
-          :href="promoItems[0].external ? promoItems[0].href : undefined"
-          :target="promoItems[0].external ? '_blank' : undefined"
-          :rel="promoItems[0].external ? 'noopener noreferrer' : undefined"
           class="hero-promo-item hero-promo-item--solo"
         >
           <span class="hero-promo-media">
@@ -215,17 +210,36 @@
             <span v-else class="hero-promo-bg hero-promo-bg--empty"></span>
           </span>
           <span class="hero-promo-copy" :style="promoFontStyle(promoItems[0])">
-            <span
-              class="hero-promo-item-title"
-              v-html="safeHtml(promoItems[0].title)"
-            ></span>
-            <span
-              v-if="promoItems[0].text"
-              class="hero-promo-item-text"
-              v-html="safeHtml(promoItems[0].text)"
-            ></span>
+            <a
+              v-if="promoItems[0].external"
+              :href="promoItems[0].href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hero-promo-link"
+            >
+              <span
+                class="hero-promo-item-title"
+                v-html="safeHtml(promoItems[0].title)"
+              ></span>
+              <span
+                v-if="promoItems[0].text"
+                class="hero-promo-item-text"
+                v-html="safeHtml(promoItems[0].text)"
+              ></span>
+            </a>
+            <RouterLink v-else :to="promoItems[0].href" class="hero-promo-link">
+              <span
+                class="hero-promo-item-title"
+                v-html="safeHtml(promoItems[0].title)"
+              ></span>
+              <span
+                v-if="promoItems[0].text"
+                class="hero-promo-item-text"
+                v-html="safeHtml(promoItems[0].text)"
+              ></span>
+            </RouterLink>
           </span>
-        </component>
+        </div>
         <div v-else class="hero-promo-empty">
           Скоро здесь появится специальное предложение.
         </div>
@@ -362,6 +376,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import DOMPurify from 'dompurify'
 
 import { normalizeMedia } from '../news/NewsMediaCarousel.vue'
@@ -532,6 +547,9 @@ const newsItems = computed(() =>
 
 /* Специальные предложения: отдельная сущность из админки.
    Фолбэк на отмеченные новости, если промо ещё не заведены. */
+const ROSTOV_SCREENS_URL =
+  '/vozmozhnosti?city=' + encodeURIComponent('Ростов-на-Дону') + '&mode=list'
+
 const promoItems = computed(() => {
   const direct = (props.promos || [])
     .filter(item => item && (item.title || item.image || item.video))
@@ -539,7 +557,7 @@ const promoItems = computed(() => {
       id: item.id,
       title: item.title || '',
       text: item.text || '',
-      href: isInternalUrl(item.url) ? item.url : item.url || '',
+      href: item.url || ROSTOV_SCREENS_URL,
       image: item.image || '',
       video: item.video || '',
       poster: item.poster || item.image || '',
@@ -1315,6 +1333,27 @@ defineExpose({ next, prev, go })
 
   padding: 12px 2px 2px;
   min-width: 0;
+}
+
+.hero-promo-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hero-promo-link:hover .hero-promo-item-title,
+.hero-promo-link:focus-visible .hero-promo-item-title,
+.hero-promo-link:hover .hero-promo-item-text,
+.hero-promo-link:focus-visible .hero-promo-item-text {
+  color: var(--albion-accent, #e12a1f);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .hero-promo-item-title {
