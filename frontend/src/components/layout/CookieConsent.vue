@@ -34,23 +34,12 @@ import { onMounted, ref } from 'vue'
 import { safeCmsUrl } from '../../utils/safeCmsUrl'
 
 /*
- * Плашка о cookie и веб-аналитике. Показывается один раз: факт согласия
- * хранится в localStorage и живёт до очистки хранилища браузера — как
- * портфель (см. composables/usePortfolio.js). Серверу согласие не уходит:
- * аналитика подключается и без него.
+ * Плашка о cookie и веб-аналитике с ссылкой на политику
+ * конфиденциальности. Показывается при каждом заходе на сайт (каждой
+ * загрузке страницы); «ПРИНЯТЬ» скрывает её только в текущем окне.
+ * Серверу согласие не уходит: аналитика подключается и без него.
  */
-const STORAGE_KEY = 'albion_cookie_consent'
-
-function readConsent() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === '1'
-  } catch (error) {
-    /* приватный режим или запрет хранилища — считаем, что согласия нет */
-    return false
-  }
-}
-
-const visible = ref(!readConsent())
+const visible = ref(true)
 
 /* Ссылка на политику берётся из того же меню подвала, что и в футере. */
 const privacyUrl = ref('')
@@ -71,12 +60,6 @@ onMounted(async () => {
 
 function accept() {
   visible.value = false
-
-  try {
-    localStorage.setItem(STORAGE_KEY, '1')
-  } catch (error) {
-    /* запомнить не удалось — при следующем визите плашка появится снова */
-  }
 }
 </script>
 

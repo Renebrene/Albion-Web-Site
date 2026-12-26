@@ -76,7 +76,12 @@
           />
 
           <!-- ============ ФОРМА ОБРАТНОЙ СВЯЗИ ============ -->
-          <FeedbackSlide v-else-if="slide.kind === 'form'" :slide="slide" />
+          <FeedbackSlide
+            v-else-if="slide.kind === 'form'"
+            :slide="slide"
+            @sent="goMainSlide"
+            @cancel="goMainSlide"
+          />
 
           <!-- ============ Простой текстовый слайд ============ -->
           <TextSlide v-else :slide="slide" @open-form="gotoFormSlide" />
@@ -110,13 +115,18 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { safeCmsUrl } from '../../utils/safeCmsUrl'
+import { OPEN_HOME_SLIDE_EVENT } from '../../utils/homeSlideNavigation'
 import HeroMain from './HeroMain.vue'
 import FeedbackSlide from './slides/FeedbackSlide.vue'
 import GeoSlide from './slides/GeoSlide.vue'
 import NewsSlide from './slides/NewsSlide.vue'
 import RoadBannerSlide from './slides/RoadBannerSlide.vue'
 import TextSlide from './slides/TextSlide.vue'
+
+const route = useRoute()
+const router = useRouter()
 
 const rootRef = ref(null)
 const slides = ref([])
@@ -256,6 +266,7 @@ async function load() {
   }
 
   loading.value = false
+  applyRouteSlide()
 
   const kinds = new Set(slides.value.map(s => s.kind))
 
@@ -322,8 +333,33 @@ function goto(i) {
 
 /* Перейти к слайду «Обратная связь» (форма) на этой же странице. */
 function gotoFormSlide() {
-  const target = slides.value.findIndex(slide => slide.kind === 'form')
+  openSlideByKind('form')
+}
+
+function openSlideByKind(kind) {
+  const target = slides.value.findIndex(slide => slide.kind === kind)
   if (target >= 0) goto(target)
+}
+
+/* Открыть слайд по параметру /?slide=<kind> (например, из подвала). */
+function applyRouteSlide() {
+  if (loading.value || !slides.value.length) return
+
+  const kind = String(route.query.slide || '').trim()
+  if (kind) openSlideByKind(kind)
+}
+
+/* После отправки/отмены формы — на главный (первый) слайд. */
+function goMainSlide() {
+  if (route.query.slide) {
+    router.replace({ path: '/' })
+  }
+  goto(0)
+}
+
+function onHomeSlideRequest(event) {
+  const kind = event?.detail?.kind
+  if (kind) openSlideByKind(kind)
 }
 
 function onWheel(event) {
@@ -335,31 +371,38 @@ function onWheel(event) {
   if (slides.value.length < 2) return
 
   /*
-   * Лента новостей на первом слайде прокручивается сама: колесо над ней
-   * не должно переключать вертикальный слайд (иначе до новостей не
-   * добраться). Аналогично — любой внутренний скролл на мобильной
-   * раскладке hero-слайда.
+   * Внутренние прокручиваемые блоки (лента новостей, мобильная раскладка
+   * hero) сначала прокручиваются сами. Как только блок докручен до края в
+   * направлении колеса — колесо листает вертикальные слайды дальше.
    */
+  const goingDown = event.deltaY > 0
   const target = event.target
   if (target instanceof Element) {
-    if (target.closest('.hero-news-scroll')) return
-
     let el = target
+
     while (el && el !== rootRef.value) {
       const style = window.getComputedStyle(el)
+
       if (
         /(auto|scroll)/.test(style.overflowY) &&
         el.scrollHeight > el.clientHeight + 1
       ) {
-        // Внутри hero-раскладки (например, на узком экране) не мешаем скроллу.
-        if (el.closest('.hero-main')) return
+        const atTop = el.scrollTop <= 0
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
+        const canScrollInside = goingDown ? !atBottom : !atTop
+
+        if (canScrollInside) {
+          return
+        }
+
         break
       }
+
       el = el.parentElement
     }
   }
 
-  const dir = event.deltaY > 0 ? 1 : -1
+  const dir = goingDown ? 1 : -1
 
   /*
    * Список городов/районов больше не прокручивается вручную (это бегущая
@@ -421,18 +464,25 @@ watch(index, () => {
   geoSlideApi()?.reset()
 })
 
+watch(
+  () => route.query.slide,
+  () => applyRouteSlide()
+)
+
 onMounted(() => {
   load()
 
   const el = rootRef.value
   if (el) el.addEventListener('wheel', onWheel, { passive: false })
   window.addEventListener('keydown', onKey)
+  window.addEventListener(OPEN_HOME_SLIDE_EVENT, onHomeSlideRequest)
 })
 
 onBeforeUnmount(() => {
   const el = rootRef.value
   if (el) el.removeEventListener('wheel', onWheel)
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener(OPEN_HOME_SLIDE_EVENT, onHomeSlideRequest)
 })
 </script>
 

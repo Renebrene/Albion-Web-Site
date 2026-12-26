@@ -10,14 +10,6 @@
       </span>
     </RouterLink>
 
-    <!-- EMAIL (в две строки) -->
-    <div class="header-contact">
-      <div class="emails">
-        <a href="mailto:reclama@albion.su">reclama@albion.su</a>
-        <a href="mailto:albion3@albion.su">albion3@albion.su</a>
-      </div>
-    </div>
-
     <!-- НАВИГАЦИЯ (из CMS, фолбэк на дефолт) -->
     <nav class="header-nav">
       <template v-for="item in navItems" :key="item.key">
@@ -56,94 +48,13 @@
           <span> 8 (863) 320-30-20 </span>
         </a>
 
-        <!-- УМНЫЙ ЧАТ — открывает окно вниз, размером как «Портфель».
-         Чаты общие с большим окном (страница /chat): список и данные
-         синхронизированы, оформление — компактное. -->
-        <div
-          class="smart-chat"
-          role="button"
-          tabindex="0"
-          aria-label="Чат"
-          :aria-expanded="chatOpen"
-          @click="openWorkspace()"
-          @keydown.enter.prevent="chatOpen = !chatOpen"
-          @keydown.space.prevent="chatOpen = !chatOpen"
-        >
-          <span class="chat-icon">✦</span>
-          <span class="smart-chat-label">ЧАТ</span>
-
-          <q-menu
-            v-model="chatOpen"
-            class="smart-chat-menu"
-            anchor="bottom middle"
-            self="top middle"
-            :offset="[0, 12]"
-          >
-            <div class="smart-chat-panel">
-              <div class="smart-chat-head">
-                <span class="smart-chat-avatar" aria-hidden="true">✦</span>
-
-                <div class="smart-chat-id">
-                  <span class="smart-chat-head-title">Чат</span>
-                  <span class="smart-chat-status">
-                    <i aria-hidden="true"></i>
-                    Онлайн · подбор по каталогу
-                  </span>
-                </div>
-
-                <div class="smart-chat-head-actions">
-                  <ChatSaveButton compact class="smart-chat-save" />
-                  <q-btn
-                    flat
-                    dense
-                    no-caps
-                    class="smart-chat-open"
-                    label="Открыть на странице"
-                    to="/chat"
-                    @click="chatOpen = false"
-                  />
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    class="smart-chat-close"
-                    icon="close"
-                    aria-label="Закрыть чат"
-                    @click="chatOpen = false"
-                  />
-                </div>
-              </div>
-
-              <div class="smart-chat-body">
-                <SmartChatPanel
-                  v-for="chat in chats"
-                  :key="chat.key"
-                  variant="compact"
-                  :chat-key="chat.key"
-                  :chat-number="chat.number"
-                  :initial-draft="chat.draft"
-                  :page-link="false"
-                  @close="chatOpen = false"
-                />
-
-                <!-- После очистки чатов список пуст — даём создать новый. -->
-                <div v-if="!chats.length" class="smart-chat-empty">
-                  <span>Чаты очищены. История осталась в журнале.</span>
-                  <q-btn
-                    flat
-                    dense
-                    no-caps
-                    color="primary"
-                    label="Новый чат"
-                    @click="addChat()"
-                  />
-                </div>
-              </div>
-            </div>
-          </q-menu>
+        <!-- ПОЧТА — после телефона -->
+        <div class="emails header-emails">
+          <a href="mailto:reclama@albion.su">reclama@albion.su</a>
+          <a href="mailto:albion3@albion.su">albion3@albion.su</a>
         </div>
 
-        <!-- ПОРТФЕЛЬ — только пиктограмма, в правом углу после чата -->
+        <!-- ПОРТФЕЛЬ — пиктограмма после контактов -->
         <q-btn
           flat
           dense
@@ -357,7 +268,12 @@
               rel="noopener"
               >{{ item.label }}</a
             >
-            <RouterLink v-else :to="item.href" class="mobile-footer-link">
+            <RouterLink
+              v-else
+              :to="item.href"
+              class="mobile-footer-link"
+              @click="item.key === 'feedback' && requestHomeSlide('form')"
+            >
               {{ item.label }}
             </RouterLink>
           </template>
@@ -367,6 +283,93 @@
       </div>
     </Transition>
   </header>
+
+  <!--
+    Плавающая полупрозрачная пиктограмма чата в правом нижнем углу.
+    Окно чата то же, что раньше открывалось из шапки (общие чаты с /chat).
+  -->
+  <q-btn
+    round
+    unelevated
+    class="smart-chat chat-fab"
+    aria-label="Чат"
+    :aria-expanded="chatOpen"
+  >
+    <span class="chat-icon" aria-hidden="true">✦</span>
+    <q-tooltip anchor="center left" self="center right" :offset="[10, 0]">
+      Спроси помощника
+    </q-tooltip>
+
+    <q-menu
+      v-model="chatOpen"
+      class="smart-chat-menu"
+      anchor="top end"
+      self="bottom end"
+      :offset="[0, 12]"
+    >
+      <div class="smart-chat-panel">
+        <div class="smart-chat-head">
+          <span class="smart-chat-avatar" aria-hidden="true">✦</span>
+
+          <div class="smart-chat-id">
+            <span class="smart-chat-head-title">Чат</span>
+            <span class="smart-chat-status">
+              <i aria-hidden="true"></i>
+              Онлайн · подбор по каталогу
+            </span>
+          </div>
+
+          <div class="smart-chat-head-actions">
+            <ChatSaveButton compact class="smart-chat-save" />
+            <q-btn
+              flat
+              dense
+              no-caps
+              class="smart-chat-open"
+              label="Открыть на странице"
+              to="/chat"
+              @click="chatOpen = false"
+            />
+            <q-btn
+              flat
+              dense
+              round
+              class="smart-chat-close"
+              icon="close"
+              aria-label="Закрыть чат"
+              @click="chatOpen = false"
+            />
+          </div>
+        </div>
+
+        <div class="smart-chat-body">
+          <SmartChatPanel
+            v-for="chat in chats"
+            :key="chat.key"
+            variant="compact"
+            :chat-key="chat.key"
+            :chat-number="chat.number"
+            :initial-draft="chat.draft"
+            :page-link="false"
+            @close="chatOpen = false"
+          />
+
+          <!-- После очистки чатов список пуст — даём создать новый. -->
+          <div v-if="!chats.length" class="smart-chat-empty">
+            <span>Чаты очищены. История осталась в журнале.</span>
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="primary"
+              label="Новый чат"
+              @click="addChat()"
+            />
+          </div>
+        </div>
+      </div>
+    </q-menu>
+  </q-btn>
 </template>
 
 <script setup>
@@ -382,6 +385,7 @@ import { useAccount } from '../../composables/useAccount'
 import { useChatWorkspace } from '../../composables/useChatWorkspace'
 import { usePortfolio } from '../../composables/usePortfolio'
 import { safeCmsUrl } from '../../utils/safeCmsUrl'
+import { requestHomeSlide } from '../../utils/homeSlideNavigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -493,10 +497,20 @@ const mobileFooterItems = computed(() => {
     navItems.value.map(item => normalizeUrl(item.safeUrl))
   )
 
-  return footerItems.value
+  const items = footerItems.value
     .map(item => ({ ...item, href: safeCmsUrl(item.url) }))
     .filter(item => item.href && item.href !== '#')
     .filter(item => !navUrls.has(normalizeUrl(item.href)))
+
+  if (!items.some(item => item.key === 'feedback')) {
+    items.push({
+      key: 'feedback',
+      label: 'Форма обратной связи',
+      href: '/?slide=form'
+    })
+  }
+
+  return items
 })
 
 function isExternalCmsUrl(url) {
@@ -689,6 +703,24 @@ onMounted(async () => {
   text-decoration: none;
 }
 
+.header-emails {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.header-emails a {
+  color: #5b6873;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.header-emails a:hover {
+  color: var(--albion-accent);
+}
+
 .emails a:hover {
   color: var(--albion-accent);
 }
@@ -782,8 +814,8 @@ onMounted(async () => {
 .header-side-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
+  gap: 12px;
+  width: auto;
 }
 
 .header-side .address {
@@ -897,7 +929,7 @@ onMounted(async () => {
 --------------------------------------------------------- */
 
 .phone {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 
   display: flex;
   align-items: center;
@@ -992,6 +1024,46 @@ onMounted(async () => {
   background: var(--albion-accent);
 }
 
+/* Плавающая полупрозрачная пиктограмма чата в правом нижнем углу. */
+.chat-fab {
+  position: fixed;
+  right: clamp(14px, 2vw, 24px);
+  bottom: calc(var(--albion-footer-h, 46px) + clamp(14px, 2vw, 24px));
+  z-index: 900;
+
+  width: 54px;
+  height: 54px;
+  min-height: 0;
+
+  padding: 0;
+
+  border-radius: 50%;
+
+  background: rgba(23, 33, 43, 0.55);
+  color: #fff;
+
+  opacity: 0.72;
+
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(15, 23, 32, 0.28);
+
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.chat-fab:hover {
+  background: rgba(225, 42, 31, 0.85);
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.chat-fab .chat-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
 .chat-icon {
   font-size: 12px;
 }
@@ -1002,8 +1074,11 @@ onMounted(async () => {
   flex-direction: column;
 
   width: min(620px, 94vw);
-  height: calc(100dvh - 112px);
-  min-height: 480px;
+  height: calc(
+    100dvh - var(--albion-header-h, 84px) - var(--albion-footer-h, 46px) -
+      clamp(14px, 2vw, 24px) - 78px
+  );
+  min-height: 0;
 
   overflow: hidden;
 
@@ -1126,7 +1201,10 @@ onMounted(async () => {
 @media (max-width: 620px) {
   .smart-chat-panel {
     width: calc(100vw - 20px);
-    height: calc(100dvh - 90px);
+    height: calc(
+      100dvh - var(--albion-header-h, 64px) - var(--albion-footer-h, 0px) -
+        clamp(14px, 2vw, 24px) - 78px
+    );
   }
 
   .smart-chat-open {
@@ -1162,10 +1240,6 @@ onMounted(async () => {
     height: 54px;
   }
 
-  .header-contact {
-    min-width: 145px;
-  }
-
   .header-nav {
     gap: 8px 12px;
   }
@@ -1175,7 +1249,11 @@ onMounted(async () => {
   }
 
   .header-side-top {
-    gap: 6px;
+    gap: 8px;
+  }
+
+  .header-emails a {
+    font-size: 11.5px;
   }
 
   .phone {
@@ -1190,7 +1268,7 @@ onMounted(async () => {
 }
 
 @media (max-width: 1200px) {
-  .header-contact {
+  .header-clock {
     display: none;
   }
 }
@@ -1266,7 +1344,7 @@ onMounted(async () => {
     max-width: 140px;
   }
 
-  .header-contact {
+  .header-emails {
     display: none;
   }
 
@@ -1297,8 +1375,10 @@ onMounted(async () => {
     height: 24px;
   }
 
-  .smart-chat {
-    padding: 8px;
+  .chat-fab {
+    width: 50px;
+    height: 50px;
+    padding: 0;
   }
 
   .header-portfolio {

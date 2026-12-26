@@ -27,9 +27,19 @@
       rows="3"
     ></textarea>
 
-    <button type="submit" class="slide-btn fb-submit" :disabled="sending">
-      {{ sending ? 'Отправляем…' : 'Отправить' }}
-    </button>
+    <div class="fb-actions">
+      <button
+        type="button"
+        class="slide-btn fb-cancel"
+        :disabled="sending"
+        @click="cancel"
+      >
+        Отмена
+      </button>
+      <button type="submit" class="slide-btn fb-submit" :disabled="sending">
+        {{ sending ? 'Отправляем…' : 'Отправить' }}
+      </button>
+    </div>
 
     <div v-if="sent" class="fb-note fb-note--ok">
       Спасибо! Мы свяжемся с вами.
@@ -53,6 +63,8 @@ defineProps({
     required: true
   }
 })
+
+const emit = defineEmits(['sent', 'cancel'])
 
 const form = ref({ name: '', phone: '', message: '' })
 const sending = ref(false)
@@ -98,11 +110,17 @@ async function submit() {
 
     sent.value = true
     form.value = { name: '', phone: '', message: '' }
+    emit('sent')
   } catch (exc) {
     formError.value = String(exc.message || exc)
   } finally {
     sending.value = false
   }
+}
+
+function cancel() {
+  formError.value = ''
+  emit('cancel')
 }
 </script>
 
@@ -190,8 +208,16 @@ async function submit() {
   resize: vertical;
 }
 
-.fb-submit {
-  align-self: center;
+.fb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.fb-cancel {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: transparent;
 }
 
 .fb-note {

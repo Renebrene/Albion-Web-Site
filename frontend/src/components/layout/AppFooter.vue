@@ -11,6 +11,13 @@
       >
         {{ item.label }}
       </a>
+      <RouterLink
+        :to="{ path: '/', query: { slide: 'form' } }"
+        class="footer-link"
+        @click="requestHomeSlide('form')"
+      >
+        Форма обратной связи
+      </RouterLink>
     </nav>
 
     <div class="footer-right">
@@ -22,7 +29,7 @@
           href="https://vk.ru/albion_su"
           target="_blank"
           rel="noopener noreferrer"
-          class="footer-social"
+          class="footer-social footer-social--vk"
           title="ВКонтакте"
           aria-label="VK — ВКонтакте"
         >
@@ -42,7 +49,7 @@
           href="https://ok.ru/albionsu"
           target="_blank"
           rel="noopener noreferrer"
-          class="footer-social"
+          class="footer-social footer-social--ok"
           title="Одноклассники"
           aria-label="OK — Одноклассники"
         >
@@ -87,6 +94,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { safeCmsUrl } from '../../utils/safeCmsUrl'
+import { requestHomeSlide } from '../../utils/homeSlideNavigation'
 
 /* Текущий год — вместо жёстко прошитого значения. */
 const currentYear = new Date().getFullYear()
@@ -197,10 +205,25 @@ onMounted(async () => {
     transform 0.15s ease;
 }
 
+.footer-social--vk {
+  background: #0077ff;
+  color: #fff;
+}
+
+.footer-social--ok {
+  background: #ee8208;
+  color: #fff;
+}
+
+.footer-social--max {
+  background: linear-gradient(135deg, #6a5cff, #00a3ff);
+  color: #fff;
+}
+
 .footer-social:hover {
-  background: rgba(255, 255, 255, 0.22);
   color: #fff;
   transform: translateY(-1px);
+  filter: brightness(1.1);
 }
 
 .footer-social svg {
