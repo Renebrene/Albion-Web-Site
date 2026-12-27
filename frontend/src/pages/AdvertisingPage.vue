@@ -239,6 +239,7 @@
           v-show="workspaceMode === 'map' || workspaceMode === 'point'"
           ref="mapWrapRef"
           class="map-wrap"
+          :class="{ 'map-wrap--new': catalogLayoutValue === 'new' }"
         >
           <MapView
             ref="mapViewRef"
@@ -832,7 +833,10 @@
           </button>
         </div>
 
-        <div class="map-tools">
+        <div
+          class="map-tools"
+          :class="{ 'map-tools--new': catalogLayoutValue === 'new' }"
+        >
           <!-- Сброс точки — только в закладке «Точка»: обнуляет координаты,
                радиус и адрес поиска по точке. -->
           <button
@@ -5287,6 +5291,13 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
+/* Новый вариант: кнопки ссылки/сброса слева, сразу справа от +/− зума. */
+.map-tools--new {
+  right: auto;
+  left: 72px;
+  bottom: 18px;
+}
+
 .tool {
   width: 42px;
   height: 42px;
@@ -5734,6 +5745,14 @@ onBeforeUnmount(() => {
   top: auto;
   bottom: 18px;
   left: 18px;
+}
+
+/* Яндекс.Карты: в новом варианте опускаем зум вниз слева, чтобы кнопки
+   .map-tools--new стояли справа от него, как в Leaflet. */
+.map-wrap--new [class*='ymaps'][class*='controlsBar'][class*='top-left'] {
+  top: auto !important;
+  bottom: 18px !important;
+  left: 18px !important;
 }
 
 /* =========================================================
