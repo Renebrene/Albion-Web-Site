@@ -308,7 +308,7 @@ onMounted(async () => {
   padding: 0 2px 12px;
   border: 0;
   background: transparent;
-  color: #5b6873;
+  color: #a7b2bb;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -333,7 +333,7 @@ onMounted(async () => {
   color: #17212b;
 }
 .dir-tab.is-active {
-  color: #17212b;
+  color: var(--albion-accent, #e31e24);
 }
 .dir-tab.is-active::after {
   transform: scaleX(1);

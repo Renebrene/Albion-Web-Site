@@ -215,7 +215,7 @@ export function useConstructionsFilter(constructions) {
     )
   })
 
-  /* Месяцы: убираем выбранные, которых больше нет в каталоге. */
+  /* Месяцы: по умолчанию выбраны все; пропавшие из каталога убираем. */
   watch(months, values => {
     if (!values.length) {
       return
@@ -223,6 +223,12 @@ export function useConstructionsFilter(constructions) {
 
     const available = new Set(values.map(month => month.value))
     const next = selectedMonths.value.filter(month => available.has(month))
+
+    /* По умолчанию активны все месяцы (и минимум один должен быть выбран). */
+    if (!next.length) {
+      selectedMonths.value = values.map(month => month.value)
+      return
+    }
 
     if (next.length !== selectedMonths.value.length) {
       selectedMonths.value = next
@@ -344,7 +350,8 @@ export function useConstructionsFilter(constructions) {
   })
 
   function resetFilters() {
-    selectedMonths.value = []
+    /* По умолчанию активны все месяцы. */
+    selectedMonths.value = (months.value || []).map(month => month.value)
     monthLogic.value = 'OR'
     selectedTypes.value = [...types.value]
     /* Пустой набор городов = «выбраны все». */
