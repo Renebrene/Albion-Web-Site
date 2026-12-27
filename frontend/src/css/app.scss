@@ -1150,6 +1150,18 @@ h6 {
   font-weight: 600;
 }
 
+/* В списке переключатель «Фото | Карта» на фотографиях полупрозрачный,
+   при наведении на него полупрозрачность исчезает. */
+.list-view .media-switch {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.list-view .media-switch:hover,
+.list-view .media-switch:focus-within {
+  opacity: 1;
+}
+
 .popup-photo-empty {
   display: flex;
   align-items: center;

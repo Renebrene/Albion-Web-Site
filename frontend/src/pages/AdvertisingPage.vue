@@ -60,85 +60,6 @@
           </button>
         </div>
 
-        <div v-if="catalogLayoutValue === 'new'" class="workspace-top-filters">
-          <div class="top-filter-block">
-            <div class="top-filter-label">Формат</div>
-            <div class="top-filter-chips">
-              <button
-                v-for="type in types"
-                :key="type"
-                type="button"
-                class="top-chip top-chip--type"
-                :class="{ active: selectedTypes.includes(type) }"
-                :aria-pressed="selectedTypes.includes(type)"
-                :disabled="
-                  chatResultsActive ||
-                  (selectedTypes.length === 1 && selectedTypes.includes(type))
-                "
-                :title="
-                  selectedTypes.length === 1 && selectedTypes.includes(type)
-                    ? 'Должен остаться хотя бы один формат'
-                    : type
-                "
-                @click="toggleType(type)"
-              >
-                <FormatIcon
-                  :type="type"
-                  :color="selectedTypes.includes(type) ? '#ffffff' : '#5b6873'"
-                />
-                <span>{{ type }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="top-filter-divider" aria-hidden="true"></div>
-
-          <div class="top-filter-block top-filter-block--months">
-            <div class="top-filter-label">Свободные месяцы</div>
-            <div class="top-filter-chips">
-              <button
-                v-for="month in months"
-                :key="month.value"
-                type="button"
-                class="top-chip"
-                :class="{ active: selectedMonths.includes(month.value) }"
-                :aria-pressed="selectedMonths.includes(month.value)"
-                :disabled="chatResultsActive"
-                @click="toggleMonthFilter(month.value)"
-              >
-                {{ month.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="top-filter-logic">
-            <div class="top-filter-label">Условие</div>
-            <div class="logic-switch">
-              <button
-                type="button"
-                :class="{ active: monthLogic === 'AND' }"
-                :aria-pressed="monthLogic === 'AND'"
-                :disabled="chatResultsActive"
-                @click="monthLogic = 'AND'"
-                >И</button
-              >
-              <button
-                type="button"
-                :class="{ active: monthLogic === 'OR' }"
-                :aria-pressed="monthLogic === 'OR'"
-                :disabled="chatResultsActive"
-                @click="monthLogic = 'OR'"
-                >ИЛИ</button
-              >
-            </div>
-            <div class="top-filter-logic-hint">{{
-              monthLogic === 'AND'
-                ? 'Только если все выбранные месяцы свободны'
-                : 'Любой свободный месяц из выбранных'
-            }}</div>
-          </div>
-        </div>
-
         <!-- Плавающий блок: переключатель (слева) + поиск (справа) -->
         <div
           class="workspace-float"
@@ -226,6 +147,85 @@
             </span>
 
             <button type="button" @click="resetChatResults">Сбросить</button>
+          </div>
+        </div>
+
+        <div v-if="catalogLayoutValue === 'new'" class="workspace-top-filters">
+          <div class="top-filter-block">
+            <div class="top-filter-label">Формат</div>
+            <div class="top-filter-chips">
+              <button
+                v-for="type in types"
+                :key="type"
+                type="button"
+                class="top-chip top-chip--type"
+                :class="{ active: selectedTypes.includes(type) }"
+                :aria-pressed="selectedTypes.includes(type)"
+                :disabled="
+                  chatResultsActive ||
+                  (selectedTypes.length === 1 && selectedTypes.includes(type))
+                "
+                :title="
+                  selectedTypes.length === 1 && selectedTypes.includes(type)
+                    ? 'Должен остаться хотя бы один формат'
+                    : type
+                "
+                @click="toggleType(type)"
+              >
+                <FormatIcon
+                  :type="type"
+                  :color="selectedTypes.includes(type) ? '#ffffff' : '#5b6873'"
+                />
+                <span>{{ type }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="top-filter-divider" aria-hidden="true"></div>
+
+          <div class="top-filter-block top-filter-block--months">
+            <div class="top-filter-label">Свободные месяцы</div>
+            <div class="top-filter-chips">
+              <button
+                v-for="month in months"
+                :key="month.value"
+                type="button"
+                class="top-chip"
+                :class="{ active: selectedMonths.includes(month.value) }"
+                :aria-pressed="selectedMonths.includes(month.value)"
+                :disabled="chatResultsActive"
+                @click="toggleMonthFilter(month.value)"
+              >
+                {{ month.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="top-filter-logic">
+            <div class="top-filter-label">Условие</div>
+            <div class="logic-switch">
+              <button
+                type="button"
+                :class="{ active: monthLogic === 'AND' }"
+                :aria-pressed="monthLogic === 'AND'"
+                :disabled="chatResultsActive"
+                @click="monthLogic = 'AND'"
+                >И</button
+              >
+              <button
+                type="button"
+                :class="{ active: monthLogic === 'OR' }"
+                :aria-pressed="monthLogic === 'OR'"
+                :disabled="chatResultsActive"
+                @click="monthLogic = 'OR'"
+                >ИЛИ</button
+              >
+            </div>
+            <div class="top-filter-logic-hint">{{
+              monthLogic === 'AND'
+                ? 'Только если все выбранные месяцы свободны'
+                : 'Любой свободный месяц из выбранных'
+            }}</div>
           </div>
         </div>
 
@@ -419,6 +419,7 @@
           v-if="workspaceMode === 'list'"
           ref="listViewRef"
           class="list-view"
+          :class="{ 'list-view--new': catalogLayoutValue === 'new' }"
         >
           <!-- Шапка списка закреплена: заголовок и переключатель колонок
                не двигаются, карточки прокручиваются под ними. -->
@@ -5291,11 +5292,11 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
-/* Новый вариант: кнопки ссылки/сброса слева, сразу справа от +/− зума. */
+/* Новый вариант: кнопки ссылки/сброса слева, над +/− зумом. */
 .map-tools--new {
   right: auto;
-  left: 72px;
-  bottom: 18px;
+  left: 28px;
+  bottom: 92px;
 }
 
 .tool {
@@ -5819,16 +5820,34 @@ onBeforeUnmount(() => {
   line-height: 1.3;
 }
 
+/* «Плавающая, но фиксированная» панель фильтров: висит под строкой
+   поиска/переключателем и не уезжает при прокрутке списка. */
 .workspace-top-filters {
+  position: sticky;
+  top: 74px;
+  z-index: 1500;
+
+  width: calc(100% - 36px);
+  margin: 10px 0 0 18px;
+
   display: flex;
   align-items: flex-start;
   flex-wrap: nowrap;
   gap: 14px;
-  margin: 0 0 10px;
   padding: 10px 12px;
   border: 1px solid #dfe5e8;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(25, 35, 45, 0.14);
+}
+
+/* Список начинается ниже обеих фиксированных панелей. */
+.list-view--new {
+  padding-top: 180px;
+}
+.workspace-float--chat ~ .list-view--new {
+  padding-top: 226px;
 }
 .top-filter-block {
   min-width: 0;
