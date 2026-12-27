@@ -13,7 +13,7 @@ import scrollerSvg from '../../assets/construction-icons/scroller.svg?raw'
 
 const props = defineProps({
   type: { type: String, default: '' },
-  color: { type: String, default: '#5b6873' }
+  color: { type: String, default: '#e31e24' }
 })
 
 const SOURCE_PANEL_COLOR = '#E31E24'
