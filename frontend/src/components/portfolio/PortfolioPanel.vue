@@ -483,6 +483,7 @@ import { useAccount } from '../../composables/useAccount'
 import { ACCOUNT_UI_ENABLED } from '../../config/features'
 import { urlStateTokenFormat } from '../../config/urlStateMode'
 import { usePortfolio } from '../../composables/usePortfolio'
+import { usePortfolioToast } from '../../composables/usePortfolioToast'
 import {
   photoLabel,
   sanitizeFileName,

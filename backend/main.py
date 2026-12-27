@@ -80,6 +80,8 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+logger = logging.getLogger(__name__)
+
 app = FastAPI(
     title="Albion API",
     version="1.0.0",
