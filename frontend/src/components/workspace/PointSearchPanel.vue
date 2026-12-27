@@ -1057,17 +1057,17 @@ function toggleType(value) {
   min-height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid #d5dce1;
-  background: #fff;
-  color: #17212b;
+  border: 1px solid var(--albion-accent, #e31e24);
+  background: var(--albion-accent, #e31e24);
+  color: #fff;
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
-.point-confirm-button {
-  background: #17212b;
-  color: #fff;
-  border-color: #17212b;
+.point-confirm-button:hover,
+.point-change-button:hover,
+.point-fixed-badge button:hover {
+  opacity: 0.9;
 }
 .point-fixed-badge {
   display: flex;

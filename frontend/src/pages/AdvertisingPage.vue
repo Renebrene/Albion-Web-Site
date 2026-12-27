@@ -155,7 +155,7 @@
             <div class="top-filter-label">Формат</div>
             <div class="top-filter-chips">
               <button
-                v-for="type in types"
+                v-for="type in orderedTypes"
                 :key="type"
                 type="button"
                 class="top-chip top-chip--type"
@@ -203,29 +203,31 @@
 
           <div class="top-filter-logic">
             <div class="top-filter-label">Условие</div>
-            <div class="logic-switch">
+            <div class="top-filter-logic-row">
               <button
                 type="button"
-                :class="{ active: monthLogic === 'AND' }"
-                :aria-pressed="monthLogic === 'AND'"
+                class="logic-toggle"
+                :title="
+                  monthLogic === 'AND'
+                    ? 'Только если все выбранные месяцы свободны. Нажмите, чтобы переключить'
+                    : 'Любой свободный месяц из выбранных. Нажмите, чтобы переключить'
+                "
+                :aria-label="
+                  monthLogic === 'AND'
+                    ? 'И: только если все выбранные месяцы свободны. Нажмите, чтобы переключить на ИЛИ'
+                    : 'ИЛИ: любой свободный месяц из выбранных. Нажмите, чтобы переключить на И'
+                "
                 :disabled="chatResultsActive"
-                @click="monthLogic = 'AND'"
-                >И</button
+                @click="monthLogic = monthLogic === 'AND' ? 'OR' : 'AND'"
               >
-              <button
-                type="button"
-                :class="{ active: monthLogic === 'OR' }"
-                :aria-pressed="monthLogic === 'OR'"
-                :disabled="chatResultsActive"
-                @click="monthLogic = 'OR'"
-                >ИЛИ</button
-              >
+                {{ monthLogic === 'AND' ? 'И' : 'ИЛИ' }}
+              </button>
+              <span class="top-filter-logic-hint">{{
+                monthLogic === 'AND'
+                  ? 'Только если все выбранные месяцы свободны'
+                  : 'Любой свободный месяц из выбранных'
+              }}</span>
             </div>
-            <div class="top-filter-logic-hint">{{
-              monthLogic === 'AND'
-                ? 'Только если все выбранные месяцы свободны'
-                : 'Любой свободный месяц из выбранных'
-            }}</div>
           </div>
         </div>
 
@@ -1444,6 +1446,28 @@ function toggleMonthFilter(month) {
 }
 const { catalogLayoutRef } = useCatalogLayout()
 const catalogLayoutValue = computed(() => catalogLayoutRef.value)
+
+/* Порядок форматов в новом фильтре: видеоэкран, щит, призматрон,
+   скроллер, пилон (сити-формат), пиллар; неизвестные — в конце. */
+const TOP_TYPE_ORDER = [
+  'Видеоэкран',
+  'Щит',
+  'Призматрон',
+  'Скроллер',
+  'Пилон',
+  'Сити-формат',
+  'Пиллар'
+]
+const orderedTypes = computed(() => {
+  const list = types.value || []
+  const rank = value => {
+    const index = TOP_TYPE_ORDER.indexOf(String(value || '').trim())
+
+    return index === -1 ? TOP_TYPE_ORDER.length : index
+  }
+
+  return [...list].sort((a, b) => rank(a) - rank(b))
+})
 
 const mapViewRef = ref(null)
 const pointSearchOpen = ref(false)
@@ -5880,7 +5904,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid #d5dce1;
+  border: 1px solid #c9d2d8;
   border-radius: 8px;
   background: #fff;
   color: #34424d;
@@ -5892,9 +5916,8 @@ onBeforeUnmount(() => {
   border-color: #9fb0bb;
 }
 .top-chip.active {
-  background: #17212b;
-  border-color: #17212b;
-  color: #fff;
+  border-color: var(--albion-accent, #e31e24);
+  color: var(--albion-accent, #e31e24);
 }
 .top-chip:disabled {
   opacity: 0.55;
@@ -5915,32 +5938,35 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  flex: 0 0 280px;
+  flex: 0 0 auto;
 }
-.top-filter-logic .logic-switch {
-  display: inline-flex;
-  gap: 4px;
+.top-filter-logic-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
-.top-filter-logic .logic-switch button {
+.logic-toggle {
   min-height: 32px;
+  min-width: 54px;
   padding: 0 12px;
-  border: 1px solid #d5dce1;
+  border: 1px solid var(--albion-accent, #e31e24);
   border-radius: 8px;
   background: #fff;
-  color: #34424d;
+  color: var(--albion-accent, #e31e24);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
-.top-filter-logic .logic-switch button.active {
-  background: #17212b;
-  border-color: #17212b;
-  color: #fff;
+.logic-toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 .top-filter-logic-hint {
   color: #5b6873;
   font-size: 11px;
   line-height: 1.35;
+  white-space: nowrap;
 }
 @media (max-width: 1100px) {
   .workspace-top-filters {
@@ -5951,7 +5977,6 @@ onBeforeUnmount(() => {
   }
   .top-filter-logic {
     margin-left: 0;
-    flex: 0 0 240px;
   }
 }
 </style>
