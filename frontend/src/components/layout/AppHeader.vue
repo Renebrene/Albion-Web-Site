@@ -99,6 +99,32 @@
           <a href="mailto:albion3@albion.su">albion3@albion.su</a>
         </div>
 
+        <q-btn
+          flat
+          no-caps
+          dense
+          class="smart-chat header-chat-btn"
+          aria-label="Чат"
+          :aria-expanded="chatOpen"
+        >
+          <span class="header-chat-label">чат</span>
+          <q-tooltip anchor="bottom middle" self="top middle" :offset="[0, 8]">
+            Спроси помощника
+          </q-tooltip>
+          <q-menu
+            v-model="chatOpen"
+            class="smart-chat-menu"
+            anchor="bottom end"
+            self="top end"
+            :offset="[0, 10]"
+          >
+            <div class="chat-dropdown">
+              <div class="chat-dropdown-title">Спроси помощника</div>
+              <SmartChatPanel class="chat-dropdown-panel" />
+            </div>
+          </q-menu>
+        </q-btn>
+
         <!--
       АВТОРИЗАЦИЯ. Пока личный кабинет скрыт (ACCOUNT_UI_ENABLED = false),
       значок пользователя не показываем — портфель доступен отдельной
@@ -296,92 +322,7 @@
     </div>
   </header>
 
-  <!--
-    Плавающая полупрозрачная пиктограмма чата в правом нижнем углу.
-    Окно чата то же, что раньше открывалось из шапки (общие чаты с /chat).
-  -->
-  <q-btn
-    round
-    unelevated
-    class="smart-chat chat-fab"
-    aria-label="Чат"
-    :aria-expanded="chatOpen"
-  >
-    <span class="chat-icon" aria-hidden="true">✦</span>
-    <q-tooltip anchor="center left" self="center right" :offset="[10, 0]">
-      Спроси помощника
-    </q-tooltip>
-
-    <q-menu
-      v-model="chatOpen"
-      class="smart-chat-menu"
-      anchor="top end"
-      self="bottom end"
-      :offset="[0, 12]"
-    >
-      <div class="smart-chat-panel">
-        <div class="smart-chat-head">
-          <span class="smart-chat-avatar" aria-hidden="true">✦</span>
-
-          <div class="smart-chat-id">
-            <span class="smart-chat-head-title">Чат</span>
-            <span class="smart-chat-status">
-              <i aria-hidden="true"></i>
-              Онлайн · подбор по каталогу
-            </span>
-          </div>
-
-          <div class="smart-chat-head-actions">
-            <ChatSaveButton compact class="smart-chat-save" />
-            <q-btn
-              flat
-              dense
-              no-caps
-              class="smart-chat-open"
-              label="Открыть на странице"
-              to="/chat"
-              @click="chatOpen = false"
-            />
-            <q-btn
-              flat
-              dense
-              round
-              class="smart-chat-close"
-              icon="close"
-              aria-label="Закрыть чат"
-              @click="chatOpen = false"
-            />
-          </div>
-        </div>
-
-        <div class="smart-chat-body">
-          <SmartChatPanel
-            v-for="chat in chats"
-            :key="chat.key"
-            variant="compact"
-            :chat-key="chat.key"
-            :chat-number="chat.number"
-            :initial-draft="chat.draft"
-            :page-link="false"
-            @close="chatOpen = false"
-          />
-
-          <!-- После очистки чатов список пуст — даём создать новый. -->
-          <div v-if="!chats.length" class="smart-chat-empty">
-            <span>Чаты очищены. История осталась в журнале.</span>
-            <q-btn
-              flat
-              dense
-              no-caps
-              color="primary"
-              label="Новый чат"
-              @click="addChat()"
-            />
-          </div>
-        </div>
-      </div>
-    </q-menu>
-  </q-btn>
+  <!-- Чат перенесён в шапку (справа после почты). -->
 </template>
 
 <script setup>
@@ -1044,43 +985,21 @@ onMounted(async () => {
   background: var(--albion-accent);
 }
 
-/* Плавающая полупрозрачная пиктограмма чата в правом нижнем углу. */
-.chat-fab {
-  position: fixed;
-  right: clamp(14px, 2vw, 24px);
-  bottom: calc(var(--albion-footer-h, 46px) + clamp(14px, 2vw, 24px));
-  z-index: 900;
-
-  width: 54px;
-  height: 54px;
-  min-height: 0;
-
-  padding: 0;
-
-  border-radius: 50%;
-
-  background: rgba(226, 35, 26, 0.42);
-  color: #fff;
-
-  opacity: 1;
-
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(226, 35, 26, 0.24);
-
-  transition:
-    opacity 0.15s ease,
-    background 0.15s ease,
-    transform 0.15s ease;
+.header-chat-btn {
+  min-height: 32px;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--albion-accent, #e31e24) !important;
+  color: var(--albion-accent, #e31e24) !important;
+  background: transparent !important;
+  margin-left: 8px;
 }
 
-.chat-fab:hover {
-  background: rgba(226, 35, 26, 0.72);
-  transform: translateY(-2px);
-}
-
-.chat-fab .chat-icon {
-  font-size: 22px;
+.header-chat-label {
+  font-size: 12px;
+  font-weight: 800;
   line-height: 1;
+  text-transform: lowercase;
 }
 
 .chat-icon {
@@ -1392,12 +1311,6 @@ onMounted(async () => {
   .phone-icon {
     width: 24px;
     height: 24px;
-  }
-
-  .chat-fab {
-    width: 50px;
-    height: 50px;
-    padding: 0;
   }
 
   .header-portfolio {
