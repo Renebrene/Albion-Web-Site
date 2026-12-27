@@ -75,6 +75,7 @@ function monthCell(item, month) {
       type="button"
       class="popup-month ${monthState(item, month.full)}${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}"${lockedAttrs(locked)}
       aria-pressed="${selected ? 'true' : 'false'}"
+      aria-label="${escapeHtml(hint)}"
       title="${escapeHtml(hint)}"${pfAttrs}
     >
       ${escapeHtml(month.short)}
