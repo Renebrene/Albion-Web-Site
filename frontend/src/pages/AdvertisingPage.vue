@@ -172,7 +172,10 @@
                 "
                 @click="toggleType(type)"
               >
-                <FormatIcon :type="type" color="#e31e24" />
+                <FormatIcon
+                  :type="type"
+                  :color="selectedTypes.includes(type) ? '#e31e24' : '#8b98a3'"
+                />
                 <span>{{ type }}</span>
               </button>
             </div>
@@ -5903,8 +5906,8 @@ onBeforeUnmount(() => {
   padding: 0 10px;
   border: 1px solid #c9d2d8;
   border-radius: 8px;
-  background: #eef1f3;
-  color: #5b6873;
+  background: transparent;
+  color: #7a868f;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -5914,7 +5917,6 @@ onBeforeUnmount(() => {
 }
 .top-chip.active {
   border-color: var(--albion-accent, #e31e24);
-  background: #fdeaea;
   color: var(--albion-accent, #e31e24);
 }
 .top-chip:disabled {
@@ -5935,7 +5937,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  /* Как в остальных разделах: отступ подписи задаётся .top-filter-label. */
+  gap: 0;
   /* Фиксированная шина блока: при смене текста условия он не сдвигается. */
   flex: 0 0 340px;
 }
@@ -5952,7 +5955,6 @@ onBeforeUnmount(() => {
   width: 52px;
   justify-content: center;
   border-color: var(--albion-accent, #e31e24);
-  background: #fdeaea;
   color: var(--albion-accent, #e31e24);
 }
 .logic-toggle:disabled {
