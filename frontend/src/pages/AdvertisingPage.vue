@@ -24,6 +24,7 @@
         v-else
         class="workspace-point-panel"
         :active="true"
+        :layout="catalogLayoutValue"
         v-model:selected-months="selectedMonths"
         v-model:month-logic="monthLogic"
         v-model:selected-types="selectedTypes"
@@ -32,7 +33,15 @@
         :count="pointFilteredConstructions.length"
         :results="pointFilteredConstructions"
         :point-fixed="pointSelectionState === 'fixed'"
+        :point-selection-state="pointSelectionState"
+        :point-coordinates="pointCoordinates"
+        :point-radius="pointRadius"
+        :point-radius-index="pointRadiusIndex"
+        :radius-steps="RADIUS_STEPS"
         @open-list="openListFromPoint"
+        @fix-point="fixSelectedPoint"
+        @change-point="changeSelectedPoint"
+        @radius-input="onPointRadiusInput"
       />
 
       <main class="workspace">
@@ -51,10 +60,7 @@
           </button>
         </div>
 
-        <div
-          v-if="catalogLayoutValue === 'new' && workspaceMode !== 'point'"
-          class="workspace-top-filters"
-        >
+        <div v-if="catalogLayoutValue === 'new'" class="workspace-top-filters">
           <div class="top-filter-block">
             <div class="top-filter-label">Формат</div>
             <div class="top-filter-chips">
@@ -324,7 +330,7 @@
             по центру. Слева — статус точки (подтверждение или бейдж),
             справа — радиус поиска; в один ряд.
           -->
-            <div class="point-controls">
+            <div v-if="catalogLayoutValue !== 'new'" class="point-controls">
               <div
                 v-if="pointSelectionState !== 'fixed'"
                 class="point-confirmation"
@@ -5797,6 +5803,7 @@ onBeforeUnmount(() => {
 .workspace-top-filters {
   display: flex;
   align-items: flex-start;
+  flex-wrap: nowrap;
   gap: 14px;
   margin: 0 0 10px;
   padding: 10px 12px;
@@ -5806,6 +5813,7 @@ onBeforeUnmount(() => {
 }
 .top-filter-block {
   min-width: 0;
+  flex: 0 1 auto;
 }
 .top-filter-block--months {
   flex: 1 1 auto;
@@ -5820,12 +5828,17 @@ onBeforeUnmount(() => {
 }
 .top-filter-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
 }
 .top-chip {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
   gap: 6px;
   min-height: 32px;
   padding: 0 10px;
@@ -5893,14 +5906,14 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 1100px) {
   .workspace-top-filters {
-    flex-wrap: wrap;
+    overflow-x: auto;
   }
   .top-filter-divider {
     display: none;
   }
   .top-filter-logic {
     margin-left: 0;
-    flex-basis: auto;
+    flex: 0 0 240px;
   }
 }
 </style>

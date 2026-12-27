@@ -10,8 +10,68 @@
       </div>
     </div>
 
+    <section
+      v-if="layout === 'new'"
+      class="panel-section first-section point-controls-panel"
+    >
+      <div class="section-label">Точка поиска</div>
+      <div v-if="pointSelectionState !== 'fixed'" class="point-confirmation">
+        <div class="point-confirmation-title">Зафиксировать эту точку?</div>
+        <div class="point-confirmation-coordinates">{{ pointCoordinates }}</div>
+        <div class="point-confirmation-actions">
+          <button
+            type="button"
+            class="point-confirm-button"
+            @click="$emit('fix-point')"
+            >ЗАФИКСИРОВАТЬ</button
+          >
+          <button
+            type="button"
+            class="point-change-button"
+            @click="$emit('change-point')"
+            >ИЗМЕНИТЬ</button
+          >
+        </div>
+      </div>
+      <div v-else class="point-fixed-badge">
+        <span>ТОЧКА ЗАФИКСИРОВАНА</span>
+        <button type="button" @click="$emit('change-point')"
+          >ИЗМЕНИТЬ ТОЧКУ</button
+        >
+      </div>
+
+      <div
+        class="point-radius-float"
+        :class="{ 'is-inactive': pointSelectionState !== 'fixed' }"
+      >
+        <div class="point-radius-head">
+          <span>РАДИУС ПОИСКА</span>
+          <strong>{{ formatRadius(pointRadius) }}</strong>
+        </div>
+        <input
+          class="point-radius-range"
+          type="range"
+          :min="0"
+          :max="Math.max(0, radiusSteps.length - 1)"
+          step="1"
+          :value="pointRadiusIndex"
+          :disabled="pointSelectionState !== 'fixed'"
+          @input="$emit('radius-input', $event)"
+        />
+        <div class="point-radius-marks">
+          <span
+            v-for="(value, index) in radiusSteps"
+            :key="value"
+            :class="{ active: index === pointRadiusIndex }"
+          >
+            {{ formatRadius(value) }}
+          </span>
+        </div>
+      </div>
+    </section>
+
     <!-- СВОБОДНЫЕ МЕСЯЦЫ -->
-    <section class="panel-section first-section">
+    <section v-if="layout !== 'new'" class="panel-section first-section">
       <div class="section-title-row month-title-row">
         <div class="section-label"> Свободные месяцы </div>
 
@@ -62,7 +122,7 @@
     </section>
 
     <!-- ФОРМАТ -->
-    <section class="panel-section">
+    <section v-if="layout !== 'new'" class="panel-section">
       <div class="section-label"> Формат </div>
 
       <div class="chips">
@@ -243,6 +303,15 @@ const props = defineProps({
   results: {
     type: Array,
     default: () => []
+  },
+  layout: { type: String, default: 'old' },
+  pointSelectionState: { type: String, default: 'idle' },
+  pointCoordinates: { type: String, default: '' },
+  pointRadius: { type: Number, default: 1000 },
+  pointRadiusIndex: { type: Number, default: 2 },
+  radiusSteps: {
+    type: Array,
+    default: () => [100, 500, 1000, 1500, 2000, 3000]
   }
 })
 
@@ -250,8 +319,21 @@ const emit = defineEmits([
   'update:selectedMonths',
   'update:monthLogic',
   'update:selectedTypes',
-  'open-list'
+  'open-list',
+  'fix-point',
+  'change-point',
+  'radius-input'
 ])
+
+function formatRadius(value) {
+  const m = Number(value)
+  if (!Number.isFinite(m)) return ''
+  if (m >= 1000) {
+    const km = m / 1000
+    return `${Number.isInteger(km) ? km : km.toFixed(1)} км`
+  }
+  return `${m} м`
+}
 
 const constructionLabel = computed(() => {
   const value = Number(props.count) || 0
@@ -951,5 +1033,83 @@ function toggleType(value) {
 
     width: auto;
   }
+}
+
+.point-confirmation-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #17212b;
+  margin-bottom: 4px;
+}
+.point-confirmation-coordinates {
+  font-size: 12px;
+  color: #5b6873;
+  margin-bottom: 10px;
+}
+.point-confirmation-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.point-confirm-button,
+.point-change-button,
+.point-fixed-badge button {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d5dce1;
+  background: #fff;
+  color: #17212b;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.point-confirm-button {
+  background: #17212b;
+  color: #fff;
+  border-color: #17212b;
+}
+.point-fixed-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #17212b;
+}
+.point-radius-float {
+  margin-top: 14px;
+}
+.point-radius-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5b6873;
+  margin-bottom: 8px;
+}
+.point-radius-head strong {
+  color: #17212b;
+}
+.point-radius-range {
+  width: 100%;
+}
+.point-radius-marks {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 10px;
+  color: #7a868f;
+}
+.point-radius-marks .active {
+  color: #17212b;
+  font-weight: 700;
+}
+.point-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 </style>
