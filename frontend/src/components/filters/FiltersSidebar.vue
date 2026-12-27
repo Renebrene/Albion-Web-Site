@@ -656,6 +656,11 @@ function clearCities() {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* Последний оставшийся выбранный формат: активный, но не кликабельный. */
+.chip.active:disabled {
+  opacity: 1;
+  cursor: default;
+}
 
 .chip.active {
   border-color: var(--albion-accent);

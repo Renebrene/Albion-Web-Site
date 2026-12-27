@@ -88,7 +88,6 @@ function monthBlock(item) {
     <div class="popup-months">
       ${MONTHS.map(month => monthCell(item, month)).join('')}
     </div>
-    <div class="popup-months-hint">добавьте в портфель</div>
   `
 }
 
@@ -138,7 +137,6 @@ function videoMonthBlock(item) {
         `
       }).join('')}
     </div>
-    <div class="popup-months-hint">добавьте в портфель</div>
   `
 }
 

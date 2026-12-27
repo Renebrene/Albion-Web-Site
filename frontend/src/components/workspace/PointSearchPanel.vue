@@ -803,6 +803,11 @@ function toggleType(value) {
   cursor: not-allowed;
   opacity: 0.55;
 }
+/* Последний оставшийся выбранный формат: активный, но не кликабельный. */
+.chip.active:disabled {
+  opacity: 1;
+  cursor: default;
+}
 
 .chip:hover {
   border-color: #d1d8dc;

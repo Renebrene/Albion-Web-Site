@@ -152,7 +152,6 @@
 
         <div v-if="catalogLayoutValue === 'new'" class="workspace-top-filters">
           <div class="top-filter-block">
-            <div class="top-filter-label">Формат</div>
             <div class="top-filter-chips">
               <button
                 v-for="type in orderedTypes"
@@ -184,7 +183,6 @@
           <div class="top-filter-divider" aria-hidden="true"></div>
 
           <div class="top-filter-block top-filter-block--months">
-            <div class="top-filter-label">Свободные месяцы</div>
             <div class="top-filter-chips">
               <button
                 v-for="month in months"
@@ -202,7 +200,6 @@
           </div>
 
           <div class="top-filter-logic">
-            <div class="top-filter-label">Условие</div>
             <div class="top-filter-logic-row">
               <button
                 type="button"
@@ -731,7 +728,6 @@
                           {{ month.short }}
                         </button>
                       </div>
-                      <div class="card-months-hint">добавьте в портфель</div>
 
                       <div class="card-features">
                         <span
@@ -5846,13 +5842,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.card-months-hint {
-  margin-top: 6px;
-  color: #7a868f;
-  font-size: 10px;
-  line-height: 1.3;
-}
-
 /* «Плавающая, но фиксированная» панель фильтров: висит под строкой
    поиска/переключателем и не уезжает при прокрутке списка. */
 .workspace-top-filters {
@@ -5877,10 +5866,10 @@ onBeforeUnmount(() => {
 
 /* Список начинается ниже обеих фиксированных панелей. */
 .list-view.list-view--new {
-  padding-top: 190px;
+  padding-top: 170px;
 }
 .workspace-float--chat ~ .list-view.list-view--new {
-  padding-top: 236px;
+  padding-top: 216px;
 }
 .top-filter-block {
   min-width: 0;
@@ -5932,6 +5921,11 @@ onBeforeUnmount(() => {
   opacity: 0.55;
   cursor: default;
 }
+/* Последний оставшийся формат/месяц: выглядит активным, но не кликабелен. */
+.top-chip.active:disabled {
+  opacity: 1;
+  cursor: default;
+}
 .top-chip--type {
   padding-left: 8px;
 }
@@ -5946,10 +5940,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  /* Как в остальных разделах: отступ подписи задаётся .top-filter-label. */
+  justify-content: center;
   gap: 0;
   /* Фиксированная шина блока: при смене текста условия он не сдвигается. */
   flex: 0 0 340px;
+  min-height: 32px;
 }
 .top-filter-logic-row {
   display: flex;
