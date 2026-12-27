@@ -208,16 +208,20 @@
                 type="button"
                 class="top-chip logic-toggle"
                 :title="
-                  monthLogic === 'AND'
-                    ? 'Только если все выбранные месяцы свободны. Нажмите, чтобы переключить'
-                    : 'Любой свободный месяц из выбранных. Нажмите, чтобы переключить'
+                  selectedMonths.length <= 1
+                    ? 'Выберите больше одного месяца, чтобы выбрать условие'
+                    : monthLogic === 'AND'
+                      ? 'Только если все выбранные месяцы свободны. Нажмите, чтобы переключить'
+                      : 'Любой свободный месяц из выбранных. Нажмите, чтобы переключить'
                 "
                 :aria-label="
-                  monthLogic === 'AND'
-                    ? 'И: только если все выбранные месяцы свободны. Нажмите, чтобы переключить на ИЛИ'
-                    : 'ИЛИ: любой свободный месяц из выбранных. Нажмите, чтобы переключить на И'
+                  selectedMonths.length <= 1
+                    ? 'Условие доступно при выборе более одного месяца'
+                    : monthLogic === 'AND'
+                      ? 'И: только если все выбранные месяцы свободны. Нажмите, чтобы переключить на ИЛИ'
+                      : 'ИЛИ: любой свободный месяц из выбранных. Нажмите, чтобы переключить на И'
                 "
-                :disabled="chatResultsActive"
+                :disabled="chatResultsActive || selectedMonths.length <= 1"
                 @click="monthLogic = monthLogic === 'AND' ? 'OR' : 'AND'"
               >
                 {{ monthLogic === 'AND' ? 'И' : 'ИЛИ' }}
@@ -1441,8 +1445,13 @@ function toggleMonthFilter(month) {
   const value = String(month || '').trim()
   if (!value) return
   const list = selectedMonths.value || []
-  if (list.includes(value)) selectedMonths.value = list.filter(m => m !== value)
-  else selectedMonths.value = [...list, value]
+  if (list.includes(value)) {
+    /* Как и с форматами: минимум один месяц должен остаться выбранным. */
+    if (list.length <= 1) return
+    selectedMonths.value = list.filter(m => m !== value)
+  } else {
+    selectedMonths.value = [...list, value]
+  }
 }
 const { catalogLayoutRef } = useCatalogLayout()
 const catalogLayoutValue = computed(() => catalogLayoutRef.value)

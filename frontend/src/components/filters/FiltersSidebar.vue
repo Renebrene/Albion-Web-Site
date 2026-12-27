@@ -71,7 +71,12 @@
               type="button"
               :class="{ active: monthLogic === 'AND' }"
               :aria-pressed="monthLogic === 'AND'"
-              :disabled="disabled"
+              :disabled="disabled || selectedMonths.length <= 1"
+              :title="
+                selectedMonths.length <= 1
+                  ? 'Выберите больше одного месяца'
+                  : 'Все выбранные месяцы должны быть свободны'
+              "
               @click="$emit('update:monthLogic', 'AND')"
             >
               И
@@ -81,7 +86,12 @@
               type="button"
               :class="{ active: monthLogic === 'OR' }"
               :aria-pressed="monthLogic === 'OR'"
-              :disabled="disabled"
+              :disabled="disabled || selectedMonths.length <= 1"
+              :title="
+                selectedMonths.length <= 1
+                  ? 'Выберите больше одного месяца'
+                  : 'Свободен хотя бы один из выбранных месяцев'
+              "
               @click="$emit('update:monthLogic', 'OR')"
             >
               ИЛИ
@@ -299,6 +309,11 @@ function toggleMonth(value) {
   if (index === -1) {
     values.push(value)
   } else {
+    /* Как и с форматами: минимум один месяц должен остаться выбранным. */
+    if (values.length <= 1) {
+      return
+    }
+
     values.splice(index, 1)
   }
 
