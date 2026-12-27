@@ -5876,11 +5876,11 @@ onBeforeUnmount(() => {
 }
 
 /* Список начинается ниже обеих фиксированных панелей. */
-.list-view--new {
-  padding-top: 180px;
+.list-view.list-view--new {
+  padding-top: 190px;
 }
-.workspace-float--chat ~ .list-view--new {
-  padding-top: 226px;
+.workspace-float--chat ~ .list-view.list-view--new {
+  padding-top: 236px;
 }
 .top-filter-block {
   min-width: 0;
