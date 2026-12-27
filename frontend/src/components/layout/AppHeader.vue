@@ -986,17 +986,20 @@ onMounted(async () => {
 }
 
 .header-chat-btn {
-  min-height: 32px;
-  padding: 0 10px !important;
-  border-radius: 8px !important;
-  border: 1px solid var(--albion-accent, #e31e24) !important;
-  color: var(--albion-accent, #e31e24) !important;
-  background: transparent !important;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: none !important;
+  color: #fff !important;
+  background: var(--albion-accent, #e31e24) !important;
   margin-left: 8px;
 }
 
 .header-chat-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   text-transform: lowercase;
