@@ -1014,7 +1014,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
 
-  width: min(460px, 94vw);
+  width: min(20vw, 94vw);
   height: calc(
     100dvh - var(--albion-header-h, 84px) - var(--albion-footer-h, 46px) -
       clamp(14px, 2vw, 24px) - 78px
