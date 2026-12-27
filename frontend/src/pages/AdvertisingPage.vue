@@ -172,10 +172,7 @@
                 "
                 @click="toggleType(type)"
               >
-                <FormatIcon
-                  :type="type"
-                  :color="selectedTypes.includes(type) ? '#ffffff' : '#5b6873'"
-                />
+                <FormatIcon :type="type" color="#e31e24" />
                 <span>{{ type }}</span>
               </button>
             </div>
@@ -206,7 +203,7 @@
             <div class="top-filter-logic-row">
               <button
                 type="button"
-                class="logic-toggle"
+                class="top-chip logic-toggle"
                 :title="
                   monthLogic === 'AND'
                     ? 'Только если все выбранные месяцы свободны. Нажмите, чтобы переключить'
@@ -5906,8 +5903,8 @@ onBeforeUnmount(() => {
   padding: 0 10px;
   border: 1px solid #c9d2d8;
   border-radius: 8px;
-  background: #fff;
-  color: #34424d;
+  background: #eef1f3;
+  color: #5b6873;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -5917,6 +5914,7 @@ onBeforeUnmount(() => {
 }
 .top-chip.active {
   border-color: var(--albion-accent, #e31e24);
+  background: #fdeaea;
   color: var(--albion-accent, #e31e24);
 }
 .top-chip:disabled {
@@ -5938,25 +5936,24 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  flex: 0 0 auto;
+  /* Фиксированная шина блока: при смене текста условия он не сдвигается. */
+  flex: 0 0 340px;
 }
 .top-filter-logic-row {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   white-space: nowrap;
 }
+/* Фиксированная ширина кнопки: при переключении И/ИЛИ текст условия
+   не сдвигается по горизонтали. */
 .logic-toggle {
-  min-height: 32px;
-  min-width: 54px;
-  padding: 0 12px;
-  border: 1px solid var(--albion-accent, #e31e24);
-  border-radius: 8px;
-  background: #fff;
+  width: 52px;
+  justify-content: center;
+  border-color: var(--albion-accent, #e31e24);
+  background: #fdeaea;
   color: var(--albion-accent, #e31e24);
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
 }
 .logic-toggle:disabled {
   opacity: 0.55;
@@ -5967,6 +5964,7 @@ onBeforeUnmount(() => {
   font-size: 11px;
   line-height: 1.35;
   white-space: nowrap;
+  text-align: left;
 }
 @media (max-width: 1100px) {
   .workspace-top-filters {
