@@ -164,14 +164,7 @@
         </div>
       </div>
 
-      <div
-        ref="citiesListRef"
-        class="cities-list"
-        @mouseenter="pauseCityScroll"
-        @mouseleave="resumeCityScroll"
-        @focusin="pauseCityScroll"
-        @focusout="resumeCityScroll"
-      >
+      <div ref="citiesListRef" class="cities-list">
         <template
           v-for="copy in sortedCities.length > 8 ? [0, 1] : [0]"
           :key="'copy-' + copy"
@@ -316,16 +309,7 @@ const sortedCities = computed(() => {
 /* Бесконечный автоскролл списка городов/районов (пауза при наведении/фокусе). */
 const citiesListRef = ref(null)
 let cityScrollRaf = null
-let cityScrollPaused = false
 let cityScrollLastTs = 0
-
-function pauseCityScroll() {
-  cityScrollPaused = true
-}
-
-function resumeCityScroll() {
-  cityScrollPaused = false
-}
 
 function stopCityScroll() {
   if (cityScrollRaf) {
@@ -345,13 +329,15 @@ function startCityScroll() {
     }
     const reduceMotion =
       document.documentElement.classList.contains('a11y-reduce-motion')
-    if (!cityScrollPaused && !reduceMotion) {
+    const hovered = el.matches(':hover')
+    const focusedInside = el.contains(document.activeElement)
+    if (!reduceMotion && !hovered && !focusedInside) {
       if (!cityScrollLastTs) cityScrollLastTs = ts
       const dt = Math.min(40, ts - cityScrollLastTs)
       cityScrollLastTs = ts
       const max = el.scrollHeight - el.clientHeight
       if (max > 8) {
-        el.scrollTop += dt * 0.02
+        el.scrollTop += dt * 0.03
         /* Бесшовный цикл: вторая половина — дубликат списка. */
         const half = el.scrollHeight / 2
         if (half > 0 && el.scrollTop >= half) {
