@@ -1012,11 +1012,17 @@ onMounted(async () => {
 /* Окно «Умного чата» — компактная панель ассистента. */
 .chat-dropdown {
   width: min(420px, 92vw);
+  height: calc(100dvh - var(--albion-footer-h, 46px) - 66px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .chat-dropdown-panel {
   width: 100%;
   min-width: 0;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .smart-chat-panel {
@@ -1147,12 +1153,8 @@ onMounted(async () => {
 @media (max-width: 620px) {
   .chat-dropdown {
     width: calc(100vw - 20px);
-  }
-
-  .smart-chat-panel {
     height: calc(
-      100dvh - var(--albion-header-h, 64px) - var(--albion-footer-h, 0px) -
-        clamp(14px, 2vw, 24px) - 78px
+      100dvh - var(--albion-header-h, 64px) - var(--albion-footer-h, 0px) - 16px
     );
   }
 

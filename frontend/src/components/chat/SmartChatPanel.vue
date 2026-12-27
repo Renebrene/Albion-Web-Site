@@ -425,7 +425,7 @@
       <div class="chat-composer">
         <textarea
           v-model="draft"
-          rows="1"
+          rows="4"
           maxlength="2000"
           placeholder="Напишите вопрос..."
           @keydown.ctrl.enter.prevent="submit"
@@ -1885,7 +1885,7 @@ function loadLabel(row) {
   flex: 1 1 auto;
 
   min-width: 0;
-  max-height: 88px;
+  max-height: 110px;
 
   padding: 6px 0;
 
