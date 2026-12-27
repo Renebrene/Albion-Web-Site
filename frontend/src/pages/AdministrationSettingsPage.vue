@@ -29,6 +29,70 @@
       <div v-if="error" class="error-text">{{ error }}</div>
 
       <!--
+        ============ ВАРИАНТ ОТОБРАЖЕНИЯ КАТАЛОГА ============
+        Вынесен в отдельный блок вверху: переключатель старый/новый
+        влияет на карту, список и поиск по точке сразу.
+      -->
+      <section class="section-card catalog-layout-card">
+        <div class="section-title">
+          <div>Вариант отображения карты, списка и поиска по точке</div>
+        </div>
+
+        <div class="catalog-layout-body">
+          <div
+            class="catalog-layout-chooser"
+            role="group"
+            aria-label="Вариант отображения"
+          >
+            <button
+              type="button"
+              class="catalog-layout-option"
+              :class="{ active: values.catalog_layout !== 'new' }"
+              :aria-pressed="values.catalog_layout !== 'new'"
+              @click="values.catalog_layout = 'old'"
+            >
+              <strong>Старый</strong>
+              <span>Привычная левая панель фильтров</span>
+            </button>
+
+            <button
+              type="button"
+              class="catalog-layout-option"
+              :class="{ active: values.catalog_layout === 'new' }"
+              :aria-pressed="values.catalog_layout === 'new'"
+              @click="values.catalog_layout = 'new'"
+            >
+              <strong>Новый</strong>
+              <span>Фильтры над поиском, Города слева</span>
+            </button>
+          </div>
+
+          <ul class="catalog-layout-notes">
+            <li
+              >Слева остаются только заголовок и список городов (выбранные
+              поднимаются наверх).</li
+            >
+            <li
+              >Форматы с пиктограммами, свободные месяцы и И/ИЛИ — в одной
+              строке над поиском и переключателем.</li
+            >
+            <li
+              >В поиске по точке фиксация точки и радиус перенесены в левую
+              панель.</li
+            >
+            <li
+              >Кнопки «Ссылка» и «Сбросить карту» стоят слева рядом с масштабом
+              +/−.</li
+            >
+          </ul>
+
+          <div class="section-hint">
+            Выбор применяется после нажатия «Сохранить».
+          </div>
+        </div>
+      </section>
+
+      <!--
         ============ ФОРМА НАСТРОЕК ============
         Поля рисуются по группам из схемы (field.group), чтобы «Карта»
         была отдельным видимым блоком, а не последним полем внизу.
@@ -770,13 +834,27 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Отмена" @click="resolveConfirm(false)" />
+          <q-btn
+            flat
+            no-caps
+            :label="confirmCancel"
+            @click="resolveConfirm(confirmSecondary ? 'cancel' : false)"
+          />
+          <q-btn
+            v-if="confirmSecondary"
+            outline
+            no-caps
+            color="primary"
+            :label="confirmSecondary"
+            @click="resolveConfirm('secondary')"
+          />
           <q-btn
             unelevated
             no-caps
-            color="negative"
+            :color="confirmSecondary ? 'primary' : 'negative'"
             :label="confirmAction"
-            @click="resolveConfirm(true)"
+            :loading="confirmSecondary && saving"
+            @click="resolveConfirm(confirmSecondary ? 'primary' : true)"
           />
         </q-card-actions>
       </q-card>
@@ -817,25 +895,29 @@ const error = ref('')
 const confirmOpen = ref(false)
 const confirmText = ref('')
 const confirmAction = ref('Подтвердить')
+const confirmCancel = ref('Отмена')
+const confirmSecondary = ref('')
 let confirmResolve = null
 
-function askConfirm(text, action = 'Подтвердить') {
+function askConfirm(text, action = 'Подтвердить', options = {}) {
   return new Promise(resolve => {
     confirmText.value = String(text || '')
     confirmAction.value = action
+    confirmCancel.value = options.cancelLabel || 'Отмена'
+    confirmSecondary.value = options.secondaryLabel || ''
     confirmResolve = resolve
     confirmOpen.value = true
   })
 }
 
-function resolveConfirm(ok) {
+function resolveConfirm(value) {
   confirmOpen.value = false
 
   if (confirmResolve) {
     const resolve = confirmResolve
 
     confirmResolve = null
-    resolve(ok)
+    resolve(value)
   }
 }
 
@@ -902,15 +984,29 @@ const dirty = computed(
     synonymsDirty.value
 )
 
-onBeforeRouteLeave(() => {
+onBeforeRouteLeave(async () => {
   if (!dirty.value) {
     return true
   }
 
-  return askConfirm(
-    'Есть несохранённые настройки. Уйти со страницы без сохранения?',
-    'Уйти без сохранения'
+  const choice = await askConfirm(
+    'Есть несохранённые настройки. Сохранить перед уходом?',
+    'Сохранить и уйти',
+    { cancelLabel: 'Отмена', secondaryLabel: 'Уйти без сохранения' }
   )
+
+  if (choice === 'secondary') {
+    return true
+  }
+
+  if (choice === 'primary') {
+    await save()
+
+    /* Если сохранение не удалось — остаёмся на странице. */
+    return !dirty.value
+  }
+
+  return false
 })
 
 /* Перезагрузка/закрытие вкладки: нативный диалог браузера. */
@@ -1072,6 +1168,9 @@ const fieldGroups = computed(() => {
   const groups = new Map()
 
   for (const field of schema.value) {
+    /* Вынесен в отдельный блок вверху страницы. */
+    if (field.key === 'catalog_layout') continue
+
     const key = field.group || 'appearance'
 
     if (!groups.has(key)) {
@@ -1746,6 +1845,60 @@ onBeforeUnmount(() => {
   border-radius: 14px;
   padding: 20px 22px;
   margin-bottom: 18px;
+}
+
+.catalog-layout-card {
+  border: 2px solid var(--albion-accent, #e31e24);
+}
+
+.catalog-layout-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.catalog-layout-chooser {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.catalog-layout-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 240px;
+  padding: 12px 16px;
+  border: 2px solid #d5dce1;
+  border-radius: 10px;
+  background: #fff;
+  color: #17212b;
+  text-align: left;
+  cursor: pointer;
+}
+
+.catalog-layout-option strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.catalog-layout-option span {
+  font-size: 12px;
+  color: #5b6873;
+}
+
+.catalog-layout-option.active {
+  border-color: var(--albion-accent, #e31e24);
+  background: #fff6f6;
+}
+
+.catalog-layout-notes {
+  margin: 0;
+  padding-left: 20px;
+  color: #5b6873;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .section-title {
