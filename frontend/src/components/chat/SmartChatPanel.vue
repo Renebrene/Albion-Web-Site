@@ -925,13 +925,20 @@ function submit() {
 
   draft.value = ''
 
-  void send(text).then(result => {
+  void send(text).then(async result => {
     /*
      * Текст возвращаем только после «Стоп» — при ошибке вопрос уже остался
      * в ленте с плашкой, и возврат текста его бы задвоил.
      */
     if (result?.status === 'stopped' && !draft.value) {
       draft.value = text
+    }
+
+    /* После ошибки чат сброшен в начало — фокус в поле для нового вопроса. */
+    if (result?.status === 'error') {
+      await nextTick()
+      const el = document.querySelector('.chat-input')
+      if (el) el.focus()
     }
   })
 }

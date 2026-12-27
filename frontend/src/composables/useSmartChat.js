@@ -477,36 +477,28 @@ function createStore(key) {
         return { status: 'stopped' }
       }
 
-      error.value =
+      const errorText =
         exc?.code === 'timeout'
-          ? 'Помощник не ответил вовремя. Попробуйте ещё раз.'
+          ? 'Помощник не ответил вовремя.'
           : exc?.message || 'Не удалось обратиться к помощнику.'
+      error.value = errorText
 
       /*
-       * Если карточки уже пришли, не выбрасываем их: показываем ошибку в
-       * том же ответе, чтобы найденные варианты остались на экране.
+       * При ошибке/тупике возвращаемся в начало диалога, чтобы пользователь
+       * сразу задал другой вопрос, а не продолжал сломанную ветку.
        */
-      if (assistantIndex !== null) {
-        messages.value.splice(assistantIndex, 1, {
-          ...messages.value[assistantIndex],
-          text: `Ошибка: ${error.value}`,
-          error: true,
-          pending: false
-        })
-      } else {
-        messages.value.push({
+      sessionId.value = null
+      lastResponse.value = null
+      messages.value = [
+        {
           role: 'assistant',
-          text: `Ошибка: ${error.value}`,
-          error: true
-        })
-      }
+          text: `${errorText} Диалог начат заново — задайте, пожалуйста, другой вопрос.`
+        }
+      ]
+      setRoadrunnerMode(false)
+      setChatMode('default')
       persist()
 
-      /*
-       * И при ошибке, и при таймауте вопрос остаётся в истории (после
-       * таймаута запрос мог дойти до сервера), рядом — плашка с «Повторить».
-       * Текст в поле ввода не возвращаем: он бы задвоил вопрос.
-       */
       return { status: 'error' }
     } finally {
       if (activeController === controller) {
