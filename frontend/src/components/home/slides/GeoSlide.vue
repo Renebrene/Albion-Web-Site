@@ -303,8 +303,7 @@ const props = defineProps({
     default: true
   },
 
-  /* Встроенный режим для закладки «Информация → Города и районы»:
-     список прокручивается вручную и подсвечивает выбранный город. */
+  /* Встроенный режим для закладки «Информация → Города и районы». */
   embedded: {
     type: Boolean,
     default: false
@@ -1122,18 +1121,17 @@ defineExpose({ move, reset })
   border-right-color: rgba(255, 255, 255, 0.12);
 }
 .geo-layout--embedded .geo-list-window {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  mask-image: none;
+  overflow: hidden;
   padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
 .geo-layout--embedded .geo-list-track {
-  animation: none;
+  animation: geo-marquee 48s linear infinite;
+}
+.geo-layout--embedded .geo-list-track.is-paused {
+  animation-play-state: paused;
 }
 .geo-layout--embedded .geo-list-set--clone {
-  display: none;
+  display: flex;
 }
 .geo-layout--embedded .geo-list-link:hover,
 .geo-layout--embedded .geo-list-link.is-active {

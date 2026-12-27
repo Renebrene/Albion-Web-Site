@@ -164,50 +164,42 @@
         </div>
       </div>
 
-      <div ref="citiesListRef" class="cities-list">
-        <template
-          v-for="copy in sortedCities.length > 8 ? [0, 1] : [0]"
-          :key="'copy-' + copy"
+      <div class="cities-list">
+        <div
+          v-for="city in sortedCities"
+          :key="city"
+          class="city-row"
+          :class="{ active: selectedCities.includes(city) }"
         >
-          <div
-            v-for="city in sortedCities"
-            :key="copy + '-' + city"
-            class="city-row"
-            :class="{ active: selectedCities.includes(city) }"
-            :aria-hidden="copy === 1 ? 'true' : undefined"
+          <button
+            type="button"
+            class="city-check-button"
+            :aria-label="`Выбрать город ${city}`"
+            :aria-pressed="selectedCities.includes(city)"
+            :disabled="disabled"
+            @click.stop="toggleCity(city)"
           >
-            <button
-              type="button"
-              class="city-check-button"
-              :aria-label="copy === 1 ? undefined : `Выбрать город ${city}`"
-              :aria-pressed="selectedCities.includes(city)"
-              :disabled="disabled"
-              :tabindex="copy === 1 ? -1 : undefined"
-              @click.stop="toggleCity(city)"
-            >
-              <span class="city-check">
-                <span v-if="selectedCities.includes(city)">✓</span>
-              </span>
-            </button>
+            <span class="city-check">
+              <span v-if="selectedCities.includes(city)">✓</span>
+            </span>
+          </button>
 
-            <button
-              type="button"
-              class="city-name-button"
-              :disabled="disabled"
-              :tabindex="copy === 1 ? -1 : undefined"
-              @click="onCityNameClick(city)"
-            >
-              <span class="city-name">{{ city }}</span>
-            </button>
-          </div>
-        </template>
+          <button
+            type="button"
+            class="city-name-button"
+            :disabled="disabled"
+            @click="onCityNameClick(city)"
+          >
+            <span class="city-name">{{ city }}</span>
+          </button>
+        </div>
       </div>
     </section>
   </aside>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 
 const props = defineProps({
   /* Текущий режим рабочей области: 'map' | 'list' — от него зависит заголовок. */
@@ -305,70 +297,6 @@ const sortedCities = computed(() => {
   }
   return [...top, ...rest]
 })
-
-/* Бесконечный автоскролл списка городов/районов (пауза при наведении/фокусе). */
-const citiesListRef = ref(null)
-let cityScrollRaf = null
-let cityScrollLastTs = 0
-
-function stopCityScroll() {
-  if (cityScrollRaf) {
-    cancelAnimationFrame(cityScrollRaf)
-    cityScrollRaf = null
-  }
-}
-
-function startCityScroll() {
-  stopCityScroll()
-  cityScrollLastTs = 0
-  const step = ts => {
-    const el = citiesListRef.value
-    if (!el) {
-      cityScrollRaf = requestAnimationFrame(step)
-      return
-    }
-    const reduceMotion =
-      document.documentElement.classList.contains('a11y-reduce-motion')
-    const hovered = el.matches(':hover')
-    const focusedInside = el.contains(document.activeElement)
-    if (!reduceMotion && !hovered && !focusedInside) {
-      if (!cityScrollLastTs) cityScrollLastTs = ts
-      const dt = Math.min(40, ts - cityScrollLastTs)
-      cityScrollLastTs = ts
-      const max = el.scrollHeight - el.clientHeight
-      if (max > 8) {
-        el.scrollTop += dt * 0.03
-        /* Бесшовный цикл: вторая половина — дубликат списка. */
-        const half = el.scrollHeight / 2
-        if (half > 0 && el.scrollTop >= half) {
-          el.scrollTop -= half
-        } else if (el.scrollTop >= max - 1) {
-          el.scrollTop = 0
-        }
-      }
-    } else {
-      cityScrollLastTs = 0
-    }
-    cityScrollRaf = requestAnimationFrame(step)
-  }
-  cityScrollRaf = requestAnimationFrame(step)
-}
-
-onMounted(() => {
-  startCityScroll()
-})
-
-onBeforeUnmount(() => {
-  stopCityScroll()
-})
-
-watch(
-  () => props.cities?.length || 0,
-  () => {
-    const el = citiesListRef.value
-    if (el) el.scrollTop = 0
-  }
-)
 
 function toggleMonth(value) {
   if (props.disabled) {
