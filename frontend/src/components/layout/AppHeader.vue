@@ -398,6 +398,7 @@ import { useChatWorkspace } from '../../composables/useChatWorkspace'
 import { usePortfolio } from '../../composables/usePortfolio'
 import { safeCmsUrl } from '../../utils/safeCmsUrl'
 import { requestHomeSlide } from '../../utils/homeSlideNavigation'
+import { usePortfolioToast } from '../../composables/usePortfolioToast'
 
 const route = useRoute()
 const router = useRouter()
@@ -410,6 +411,7 @@ const { chats, addChat, openWorkspace } = useChatWorkspace()
 
 /* Портфель: счётчик для бейджа и синхронизация с ЛК */
 const { count, mergeFromAccount, clear: clearPortfolio } = usePortfolio()
+const { portfolioToast, portfolioToastAnchor } = usePortfolioToast()
 
 /* Подпись роли в меню аккаунта. */
 const roleLabel = computed(() => {
