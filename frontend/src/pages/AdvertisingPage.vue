@@ -5382,6 +5382,14 @@ onBeforeUnmount(() => {
     padding: 76px 16px 24px;
   }
 
+  .list-view.list-view--new {
+    padding-top: 140px;
+  }
+
+  .workspace-float--chat ~ .list-view.list-view--new {
+    padding-top: 186px;
+  }
+
   /* Переключатель колонок на узком экране не нужен — число колонок
      определяется шириной автоматически. */
   .list-columns,
@@ -5866,10 +5874,10 @@ onBeforeUnmount(() => {
 
 /* Список начинается ниже обеих фиксированных панелей. */
 .list-view.list-view--new {
-  padding-top: 170px;
+  padding-top: 148px;
 }
 .workspace-float--chat ~ .list-view.list-view--new {
-  padding-top: 216px;
+  padding-top: 194px;
 }
 .top-filter-block {
   min-width: 0;
