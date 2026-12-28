@@ -1212,7 +1212,7 @@ defineExpose({ next, prev, go })
 
 .hero-promo-eyebrow {
   color: var(--albion-accent, #e12a1f);
-  font-size: clamp(13px, 1vw, 17px);
+  font-size: clamp(12px, 0.95vw, 15px);
   font-weight: 900;
   line-height: 1.1;
   letter-spacing: 0.02em;
