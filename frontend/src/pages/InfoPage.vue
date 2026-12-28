@@ -350,6 +350,7 @@ onMounted(load)
 .info-tabs {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: center;
   gap: 6px 26px;
   border-bottom: 1px solid #dfe4e7;
@@ -358,14 +359,22 @@ onMounted(load)
 
 .info-tab {
   position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  max-width: 220px;
+  min-height: 42px;
   padding: 0 2px 12px;
   border: 0;
   background: transparent;
   color: #a7b2bb;
   font-size: 11px;
   font-weight: 800;
+  line-height: 1.35;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
   cursor: pointer;
   transition: color 0.18s ease;
 }
