@@ -215,12 +215,24 @@ watch(news, value => {
 
 const media = computed(() => news.value?.media || [])
 
+/* Хвосты старых импортов: строка из одних атрибутов без <img ...>. */
+const ORPHAN_ATTRS_LINE_RE =
+  /^[ \t]*(?:(?:[a-z_:][-a-z0-9_:.]*="[^"]*"[ \t]*)+(?:\/?>)[ \t]*)+$/i
+
+function cleanNewsText(value) {
+  return String(value || '')
+    .split('\n')
+    .filter(line => !ORPHAN_ATTRS_LINE_RE.test(line))
+    .join('\n')
+    .trim()
+}
+
 function safeHtml(value) {
-  return DOMPurify.sanitize(String(value || ''))
+  return DOMPurify.sanitize(cleanNewsText(value))
 }
 
 const safeContent = computed(() => {
-  const raw = String(news.value?.content || '').trim()
+  const raw = cleanNewsText(news.value?.content)
   if (!raw) return ''
   if (/<[a-z][\s\S]*>/i.test(raw)) return DOMPurify.sanitize(raw)
   return raw

@@ -100,7 +100,10 @@ ARTICLE_BODY_RE = re.compile(
     r'<div\s+class="widgetblock-mainform|<footer)',
     re.S,
 )
-INLINE_IMG_RE = re.compile(r'<img[^>]+src="([^"]+)"', re.I)
+INLINE_IMG_RE = re.compile(
+    r'<img\b[^>]*?\bsrc=["\']([^"\']+)["\'][^>]*>',
+    re.I,
+)
 CACHE_PHOTO_RE = re.compile(r"cache/events_photos/\d+x\d+x\d+x")
 
 
