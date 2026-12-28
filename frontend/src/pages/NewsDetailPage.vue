@@ -94,6 +94,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import DOMPurify from 'dompurify'
 import NEWS from '../data/news'
 import { getNews, getNewsItem } from '@/services/api'
 import NewsMediaCarousel, {
