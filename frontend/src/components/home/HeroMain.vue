@@ -768,7 +768,7 @@ defineExpose({ next, prev, go })
 
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(440px, 1fr) minmax(80px, auto);
   gap: var(--hero-gap);
 
   width: 100%;
@@ -777,7 +777,13 @@ defineExpose({ next, prev, go })
 
   padding: var(--hero-gap);
 
-  overflow: hidden;
+  /* При нехватке высоты (маленькое окно / крупный масштаб) сетка
+     прокручивается внутри слайда, а не сжимает и не накладывает модули. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 33, 43, 0.22) transparent;
 
   background: #d3dbe0;
   color: var(--albion-text, #17212b);
@@ -1385,6 +1391,34 @@ defineExpose({ next, prev, go })
   color: #5b6873;
 }
 
+/* Текст спецпредложения — по центру модуля и по горизонтали, и по высоте. */
+.hero-promo-item--solo .hero-promo-copy {
+  flex: 1 1 auto;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hero-promo-item--solo .hero-promo-link {
+  width: 100%;
+  align-items: center;
+  text-align: center;
+}
+
+.hero-promo-item--solo .hero-promo-item-title,
+.hero-promo-item--solo .hero-promo-item-text {
+  width: 100%;
+  text-align: center;
+}
+
+/* В спецпредложении заголовок показываем целиком, без обрезки строк. */
+.hero-promo-item--solo .hero-promo-item-title {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
 .hero-promo-empty {
   display: flex;
   align-items: center;
@@ -1450,7 +1484,9 @@ defineExpose({ next, prev, go })
   overflow: hidden;
   border-radius: 12px;
   background: #2a343d;
-  flex: 0 0 auto;
+  /* В низком окне медиа уступает место тексту, а не выталкивает его. */
+  flex: 0 1 auto;
+  min-height: 72px;
 }
 
 .hero-promo-eyebrow--muted {
@@ -1975,60 +2011,75 @@ defineExpose({ next, prev, go })
 
 /* ------------------------------- адаптив ------------------------------- */
 
+/*
+ * Средние и узкие экраны (планшеты, крупный масштаб браузера): модули
+ * перестраиваются в вертикальный поток и при необходимости прокручиваются
+ * внутри слайда. Ни один блок не сжимается до нуля и не наезжает на соседний.
+ */
 @media (max-width: 1100px) {
-  .hero-main {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .hero-dir-icon {
-    width: 34px;
-    height: 34px;
-  }
-
-  .hero-promo-item {
-    flex-basis: min(280px, 78%);
-  }
-}
-
-@media (max-width: 900px) {
   .hero-main {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 10px;
 
     padding: 10px;
 
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hero-left,
+  .hero-side-modules,
+  .hero-directions-row,
+  .hero-news {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
   }
 
   .hero-left {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    gap: 10px;
+    display: block;
   }
 
   .hero-stage {
-    flex: 0 0 auto;
-    height: 56vh;
+    height: clamp(380px, 54vh, 580px);
     min-height: 380px;
   }
 
-  .hero-promo {
-    flex: 0 0 auto;
-    min-height: 180px;
+  .hero-side-modules {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-rows: none;
+    align-items: start;
+    gap: 10px;
   }
 
-  .hero-side-modules {
-    flex: 0 0 auto;
+  .hero-side-modules .hero-promo {
     height: auto;
-    grid-template-rows: none;
-    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .hero-promo {
+    min-height: 0;
+  }
+
+  .hero-promo-item--solo {
+    flex: 0 0 auto;
+  }
+
+  .hero-phone {
+    align-self: center;
+    height: auto;
   }
 
   .hero-directions-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .hero-directions {
@@ -2041,23 +2092,54 @@ defineExpose({ next, prev, go })
   }
 
   .hero-dir-link {
-    min-height: 118px;
+    min-height: 0;
+  }
+
+  .hero-directions-row .hero-dir-card {
+    min-height: 78px;
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .hero-directions-row .hero-dir-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .hero-directions-row .hero-dir-title {
+    display: block;
+    overflow: visible;
+    font-size: clamp(12px, 1.35vw, 16px);
+    line-height: 1.22;
+    -webkit-line-clamp: unset;
   }
 
   .hero-news {
-    flex: 0 0 auto;
-    height: 320px;
+    height: clamp(260px, 34vh, 360px);
+  }
+}
+
+@media (max-width: 700px) {
+  .hero-side-modules {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-phone {
+    width: 100%;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+
+  .hero-promo-item {
+    flex-basis: 86%;
+    min-width: 0;
   }
 }
 
 @media (max-width: 560px) {
   .hero-stage {
-    height: 62vh;
-    min-height: 360px;
-  }
-
-  .hero-side-modules {
-    grid-template-columns: 1fr;
+    height: clamp(430px, 62vh, 560px);
+    min-height: 430px;
   }
 
   .hero-directions-row {
@@ -2068,8 +2150,8 @@ defineExpose({ next, prev, go })
     grid-template-columns: 1fr;
   }
 
-  .hero-dir-link {
-    min-height: 96px;
+  .hero-directions-row .hero-dir-card {
+    min-height: 72px;
   }
 
   .hero-promo-item {
