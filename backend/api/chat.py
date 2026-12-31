@@ -162,6 +162,18 @@ def chat_branch_options():
             ORDER BY c DESC, tp
             """
         ).fetchall()
+        city_format_rows = conn.execute(
+            """
+            SELECT ci.name, COALESCE(NULLIF(s.type, ''), '—') AS tp
+            FROM cities ci
+            JOIN constructions c ON c.city_id = ci.id AND c.is_active
+            JOIN surfaces s ON s.construction_id = c.id AND s.is_active
+            WHERE ci.is_active
+            GROUP BY ci.name, tp
+            HAVING COUNT(*) > 0
+            ORDER BY ci.name, tp
+            """
+        ).fetchall()
         conn.rollback()
 
     today = date.today()
@@ -197,8 +209,18 @@ def chat_branch_options():
         for tp, count in format_rows
     ]
 
+    formats_by_city: dict[str, list[str]] = {}
+    for city_name, tp in city_format_rows:
+        key = str(city_name)
+        formats_by_city.setdefault(key, []).append(str(tp))
+
     return JSONResponse(
-        content={"cities": cities, "formats": formats, "months": months},
+        content={
+            "cities": cities,
+            "formats": formats,
+            "months": months,
+            "formats_by_city": formats_by_city,
+        },
         headers={"Cache-Control": "no-store"},
     )
 

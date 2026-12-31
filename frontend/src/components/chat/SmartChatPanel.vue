@@ -583,7 +583,11 @@ async function loadBranchOptions() {
     branchData.value = {
       cities: Array.isArray(data.cities) ? data.cities : [],
       formats: Array.isArray(data.formats) ? data.formats : [],
-      months: Array.isArray(data.months) ? data.months : []
+      months: Array.isArray(data.months) ? data.months : [],
+      formatsByCity:
+        data && typeof data.formats_by_city === 'object' && data.formats_by_city
+          ? data.formats_by_city
+          : {}
     }
     return branchData.value
   } catch {
@@ -624,10 +628,31 @@ function branchChoices(meta) {
   }
 
   if (meta.step === 'format') {
-    return [
-      ...branchData.value.formats,
-      { value: '', label: 'Любой формат', count: null }
-    ]
+    let formats = branchData.value.formats
+
+    // Если город уже выбран, показываем только форматы, доступные в нём.
+    if (meta.city) {
+      const byCity = branchData.value.formatsByCity || {}
+      const hasMap =
+        byCity && typeof byCity === 'object' && Object.keys(byCity).length > 0
+
+      if (hasMap) {
+        const allowed =
+          byCity[meta.city] || byCity[String(meta.city).trim()] || null
+
+        if (Array.isArray(allowed)) {
+          const allowedSet = new Set(allowed.map(value => String(value)))
+          formats = formats.filter(format =>
+            allowedSet.has(String(format.value))
+          )
+        } else {
+          // Город не найден в карте — форматов нет.
+          formats = []
+        }
+      }
+    }
+
+    return [...formats, { value: '', label: 'Любой формат', count: null }]
   }
 
   if (meta.step === 'month') {
