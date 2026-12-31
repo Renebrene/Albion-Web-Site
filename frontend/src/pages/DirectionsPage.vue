@@ -15,7 +15,10 @@
           type="button"
           role="tab"
           class="dir-tab"
-          :class="{ 'is-active': activeKey === tab.key }"
+          :class="{
+            'is-active': activeKey === tab.key,
+            'dir-tab--two-line': tab.key === 'print'
+          }"
           :aria-selected="activeKey === tab.key"
           @click="activeKey = tab.key"
         >
@@ -324,6 +327,11 @@ onMounted(async () => {
   text-wrap: balance;
   cursor: pointer;
   transition: color 0.18s ease;
+}
+
+/* «Цифровая полиграфия» — всегда в две строки. */
+.dir-tab--two-line {
+  max-width: 110px;
 }
 
 .dir-tab::after {
