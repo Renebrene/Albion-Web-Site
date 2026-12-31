@@ -320,7 +320,7 @@ watch([filteredNews, loading], async () => {
   padding: 0 2px 12px;
   border: 0;
   background: transparent;
-  color: #a7b2bb;
+  color: #17212b;
   font-size: 11px;
   font-weight: 800;
   line-height: 1.35;
@@ -345,7 +345,7 @@ watch([filteredNews, loading], async () => {
 }
 
 .news-tab:hover {
-  color: #17212b;
+  color: #000;
 }
 
 .news-tab.is-active {
