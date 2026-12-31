@@ -11,13 +11,13 @@
     <!-- Общее окно просмотра фото — доступно на всех публичных страницах -->
     <PhotoViewer />
 
-    <!-- Плашка о cookie и политике конфиденциальности: при каждом заходе -->
-    <CookieConsent />
+    <!-- Плашка о cookie и политике конфиденциальности: только на главной -->
+    <CookieConsent v-if="isHome" />
   </q-layout>
 </template>
 
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -29,6 +29,7 @@ import { initAccessibility } from '../composables/useAccessibility'
 import { installClientErrorMonitor } from '../utils/clientErrorMonitor'
 
 const route = useRoute()
+const isHome = computed(() => route.path === '/')
 
 /*
  * Меряем реальные высоты шапки и подвала и кладём их в CSS-переменные:
