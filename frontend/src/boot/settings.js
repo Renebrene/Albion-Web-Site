@@ -21,6 +21,7 @@ import { setLazyPopups } from '../config/lazyPopups'
 import { setShowConstructionIcons } from '../config/mapConstructionIcons'
 import { setUrlStateMode, setUrlStateTokenFormat } from '../config/urlStateMode'
 import { setCatalogLayout } from '../config/catalogLayout'
+import { setFilterAvailability } from '../config/filterAvailability'
 import { setHolidayLayers } from '../composables/useHolidayDecor'
 
 const SYSTEM_FONT_STACK =
@@ -144,6 +145,10 @@ export function applyAppearanceSettings(settings) {
 
   /* Вариант отображения карты/списка/поиска по точке (см. config/catalogLayout.js). */
   setCatalogLayout(settings.catalog_layout)
+
+  /* Экспериментальная логика фильтров по выбранным городам
+     (см. config/filterAvailability.js). */
+  setFilterAvailability(settings.filter_availability)
 
   /*
    * Цвета точек на карте (см. config/mapColors.js). Применяем и в JS

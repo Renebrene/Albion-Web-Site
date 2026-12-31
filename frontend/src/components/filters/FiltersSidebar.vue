@@ -71,9 +71,9 @@
               type="button"
               :class="{ active: monthLogic === 'AND' }"
               :aria-pressed="monthLogic === 'AND'"
-              :disabled="disabled || selectedMonths.length <= 1"
+              :disabled="disabled || monthSelectionCount <= 1"
               :title="
-                selectedMonths.length <= 1
+                monthSelectionCount <= 1
                   ? 'Выберите больше одного месяца'
                   : 'Все выбранные месяцы должны быть свободны'
               "
@@ -86,9 +86,9 @@
               type="button"
               :class="{ active: monthLogic === 'OR' }"
               :aria-pressed="monthLogic === 'OR'"
-              :disabled="disabled || selectedMonths.length <= 1"
+              :disabled="disabled || monthSelectionCount <= 1"
               :title="
-                selectedMonths.length <= 1
+                monthSelectionCount <= 1
                   ? 'Выберите больше одного месяца'
                   : 'Свободен хотя бы один из выбранных месяцев'
               "
@@ -106,9 +106,13 @@
           :key="month.value"
           type="button"
           class="chip"
-          :class="{ active: selectedMonths.includes(month.value) }"
-          :aria-pressed="selectedMonths.includes(month.value)"
-          :disabled="disabled"
+          :class="{
+            active: isMonthActive(month.value),
+            'is-unavailable': isMonthUnavailable(month.value)
+          }"
+          :aria-pressed="isMonthActive(month.value)"
+          :disabled="disabled || isMonthUnavailable(month.value)"
+          :title="monthTitle(month.value)"
           @click="toggleMonth(month.value)"
         >
           {{ month.label }}
@@ -125,19 +129,13 @@
           :key="type"
           type="button"
           class="chip"
-          :class="{ active: selectedTypes.includes(type) }"
-          :aria-pressed="selectedTypes.includes(type)"
-          :disabled="
-            disabled ||
-            (selectedTypes.length === 1 && selectedTypes.includes(type))
-          "
-          :title="
-            disabled
-              ? 'Недоступно в результатах умного чата'
-              : selectedTypes.length === 1 && selectedTypes.includes(type)
-                ? 'Должен остаться хотя бы один формат'
-                : undefined
-          "
+          :class="{
+            active: isTypeActive(type),
+            'is-unavailable': isTypeUnavailable(type)
+          }"
+          :aria-pressed="isTypeActive(type)"
+          :disabled="isTypeDisabled(type)"
+          :title="typeTitle(type)"
           @click="toggleType(type)"
         >
           {{ type }}
@@ -272,6 +270,20 @@ const props = defineProps({
   cities: {
     type: Array,
     default: () => []
+  },
+
+  /*
+   * Экспериментальная логика: списки форматов и месяцев, доступных в
+   * выбранных городах. null — ограничение выключено (текущая логика).
+   */
+  availableTypes: {
+    type: Array,
+    default: null
+  },
+
+  availableMonths: {
+    type: Array,
+    default: null
   }
 })
 
@@ -298,8 +310,99 @@ const sortedCities = computed(() => {
   return [...top, ...rest]
 })
 
-function toggleMonth(value) {
+const unavailableMonths = computed(() => {
+  if (!Array.isArray(props.availableMonths)) {
+    return new Set()
+  }
+
+  const available = new Set(props.availableMonths)
+
+  return new Set(
+    (props.months || [])
+      .map(month => month.value)
+      .filter(value => !available.has(value))
+  )
+})
+
+const unavailableTypes = computed(() => {
+  if (!Array.isArray(props.availableTypes)) {
+    return new Set()
+  }
+
+  const available = new Set(props.availableTypes)
+
+  return new Set((props.types || []).filter(type => !available.has(type)))
+})
+
+/* Выбранные и доступные сейчас — именно они считаются активными. */
+const activeSelectedMonths = computed(() =>
+  (props.selectedMonths || []).filter(
+    value => !unavailableMonths.value.has(value)
+  )
+)
+
+const activeSelectedTypes = computed(() =>
+  (props.selectedTypes || []).filter(type => !unavailableTypes.value.has(type))
+)
+
+const monthSelectionCount = computed(() => activeSelectedMonths.value.length)
+
+function isMonthUnavailable(value) {
+  return unavailableMonths.value.has(value)
+}
+
+function isMonthActive(value) {
+  return !isMonthUnavailable(value) && props.selectedMonths.includes(value)
+}
+
+function monthTitle(value) {
+  if (!isMonthUnavailable(value)) {
+    return undefined
+  }
+
+  return 'В выбранных городах и районах нет свободных конструкций в этот месяц'
+}
+
+function isTypeUnavailable(type) {
+  return unavailableTypes.value.has(type)
+}
+
+function isTypeActive(type) {
+  return !isTypeUnavailable(type) && props.selectedTypes.includes(type)
+}
+
+function isTypeDisabled(type) {
+  if (props.disabled || isTypeUnavailable(type)) {
+    return true
+  }
+
+  return (
+    activeSelectedTypes.value.length === 1 &&
+    activeSelectedTypes.value.includes(type)
+  )
+}
+
+function typeTitle(type) {
   if (props.disabled) {
+    return 'Недоступно в результатах умного чата'
+  }
+
+  if (isTypeUnavailable(type)) {
+    return 'Формат не представлен в выбранных городах и районах'
+  }
+
+  if (
+    activeSelectedTypes.value.length === 1 &&
+    activeSelectedTypes.value.includes(type)
+  ) {
+    return 'Должен остаться хотя бы один формат'
+  }
+
+  return undefined
+}
+
+function toggleMonth(value) {
+  if (props.disabled || isMonthUnavailable(value)) {
     return
   }
 
@@ -309,8 +412,8 @@ function toggleMonth(value) {
   if (index === -1) {
     values.push(value)
   } else {
-    /* Как и с форматами: минимум один месяц должен остаться выбранным. */
-    if (values.length <= 1) {
+    /* Как и с форматами: минимум один доступный месяц должен остаться. */
+    if (activeSelectedMonths.value.length <= 1) {
       return
     }
 
@@ -321,7 +424,7 @@ function toggleMonth(value) {
 }
 
 function toggleType(value) {
-  if (props.disabled) {
+  if (props.disabled || isTypeUnavailable(value)) {
     return
   }
 
@@ -331,8 +434,8 @@ function toggleType(value) {
   if (index === -1) {
     values.push(value)
   } else {
-    // Нельзя снять последний выбранный формат.
-    if (values.length === 1) {
+    // Нельзя снять последний выбранный доступный формат.
+    if (activeSelectedTypes.value.length === 1) {
       return
     }
 
@@ -656,16 +759,29 @@ function clearCities() {
   opacity: 0.55;
   cursor: not-allowed;
 }
-/* Последний оставшийся выбранный формат: активный, но не кликабельный. */
+/* Последний оставшийся выбранный формат: активный, но не кликабельный.
+   !important перебивает глобальные стили Quasar для [disabled]. */
 .chip.active:disabled {
-  opacity: 1;
-  cursor: default;
+  opacity: 1 !important;
+  cursor: default !important;
 }
 
 .chip.active {
   border-color: var(--albion-accent);
   background: var(--albion-accent);
   color: #fff;
+}
+
+/* Экспериментальная логика: нет в выбранных городах/районах — светло-серый
+   и некликабельный, даже если чип остался в выбранном наборе. */
+.chip.is-unavailable,
+.chip.is-unavailable:disabled {
+  border-color: #e7ebee;
+  background: #f1f3f5;
+  color: #b9c1c7;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  box-shadow: none;
 }
 
 .section-title-row {

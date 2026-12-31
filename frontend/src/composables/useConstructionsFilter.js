@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { isFree } from '../utils/availability'
+import { useFilterAvailability } from '../config/filterAvailability'
 import {
   buildSearchTokenGroups,
   matchesSearchGroups,
@@ -47,6 +48,7 @@ function formatMonth(month, year) {
 }
 
 export function useConstructionsFilter(constructions) {
+  const { filterAvailabilityEnabled } = useFilterAvailability()
   const selectedMonths = ref([])
   const monthLogic = ref('OR')
   const selectedTypes = ref([])
@@ -236,6 +238,57 @@ export function useConstructionsFilter(constructions) {
   })
 
   /*
+   * Экспериментальная логика: при выборе городов/районов доступны только
+   * форматы, представленные в них, и только месяцы, в которые есть хотя бы
+   * одна свободная конструкция. null означает «ограничения выключены».
+   */
+  const availabilityActive = computed(
+    () => filterAvailabilityEnabled.value && selectedCities.value.length > 0
+  )
+
+  const cityScopedConstructions = computed(() => {
+    if (!availabilityActive.value) {
+      return []
+    }
+
+    const selected = new Set(selectedCities.value)
+
+    return (constructions.value || []).filter(item =>
+      selected.has(String(item?.city || '').trim())
+    )
+  })
+
+  const availableTypes = computed(() => {
+    if (!availabilityActive.value) {
+      return null
+    }
+
+    const present = new Set()
+
+    for (const item of cityScopedConstructions.value) {
+      const type = String(item?.type || '').trim()
+
+      if (type) {
+        present.add(type)
+      }
+    }
+
+    return types.value.filter(type => present.has(type))
+  })
+
+  const availableMonths = computed(() => {
+    if (!availabilityActive.value) {
+      return null
+    }
+
+    const items = cityScopedConstructions.value
+
+    return months.value
+      .map(month => month.value)
+      .filter(month => items.some(item => isFree(item, month)))
+  })
+
+  /*
    * Нормализованная поисковая строка каждой конструкции: строится один
    * раз на загруженный каталог, а не на каждый символ запроса.
    */
@@ -270,6 +323,22 @@ export function useConstructionsFilter(constructions) {
      */
     const tokenGroups = buildSearchTokenGroups(appliedQuery.value)
 
+    /*
+     * При включённой экспериментальной логике выбранные, но недоступные
+     * в городах месяцы и форматы не участвуют в фильтрации: иначе они
+     * «замораживали» бы выдачу (например, И по распроданному месяцу).
+     */
+    const effectiveMonths = availabilityActive.value
+      ? selectedMonths.value.filter(month =>
+          (availableMonths.value || []).includes(month)
+        )
+      : selectedMonths.value
+    const effectiveTypes = availabilityActive.value
+      ? selectedTypes.value.filter(type =>
+          (availableTypes.value || []).includes(type)
+        )
+      : selectedTypes.value
+
     const matchesFilters = (item, groups) => {
       /*
        * МЕСЯЦЫ
@@ -282,10 +351,14 @@ export function useConstructionsFilter(constructions) {
        * Все остальные группы фильтров работают через И.
        */
       if (selectedMonths.value.length) {
+        if (!effectiveMonths.length) {
+          return false
+        }
+
         const monthsMatch =
           monthLogic.value === 'AND'
-            ? selectedMonths.value.every(month => isFree(item, month))
-            : selectedMonths.value.some(month => isFree(item, month))
+            ? effectiveMonths.every(month => isFree(item, month))
+            : effectiveMonths.some(month => isFree(item, month))
 
         if (!monthsMatch) {
           return false
@@ -295,11 +368,14 @@ export function useConstructionsFilter(constructions) {
       /*
        * ФОРМАТ
        */
-      if (
-        selectedTypes.value.length &&
-        !selectedTypes.value.includes(String(item?.type || '').trim())
-      ) {
-        return false
+      if (selectedTypes.value.length) {
+        if (!effectiveTypes.length) {
+          return false
+        }
+
+        if (!effectiveTypes.includes(String(item?.type || '').trim())) {
+          return false
+        }
       }
 
       /*
@@ -371,6 +447,9 @@ export function useConstructionsFilter(constructions) {
     selectedTypes,
     selectedCities,
     searchQuery,
+
+    availableTypes,
+    availableMonths,
 
     filteredConstructions,
 

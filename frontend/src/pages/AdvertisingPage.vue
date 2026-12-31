@@ -13,6 +13,8 @@
         :months="months"
         :types="types"
         :cities="cities"
+        :available-types="availableTypes"
+        :available-months="availableMonths"
         :disabled="chatResultsActive"
         :point-filter="chatResultsActive ? null : pointFilterInfo"
         :count-label="sidebarCountLabel"
@@ -2949,6 +2951,9 @@ const {
   selectedCities,
 
   searchQuery,
+
+  availableTypes,
+  availableMonths,
 
   filteredConstructions,
 
